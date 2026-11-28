@@ -64,14 +64,13 @@ export function useChainReconciliation() {
       predicate: (query: { queryKey: QueryKey }) => isMutableChainQuery(query.queryKey, rollback),
     };
     if (rollback) {
+      // A connect before any observed tip has nothing to reconcile. Resetting
+      // then would refetch every query the page has just started, while the
+      // first requests keep running.
+      if (state.lastAction === "connect" && previous.tip === null) return;
       // A reconnect after an observed tip may have skipped a rollback that
       // happened while the stream was down, so stored summaries are suspect.
-      if (
-        state.lastAction === "undo" ||
-        state.lastAction === "reset" ||
-        (state.lastAction === "connect" && previous.tip !== null)
-      )
-        clearEpochSummaryCache();
+      clearEpochSummaryCache();
       void client.resetQueries(filter);
     }
     else void client.invalidateQueries({ ...filter, type: "active" });

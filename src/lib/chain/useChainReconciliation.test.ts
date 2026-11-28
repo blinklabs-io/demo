@@ -212,3 +212,34 @@ it("clears stored epoch summaries on reset and on reconnect after an observed ti
     client.clear();
   }
 });
+
+it("leaves started reads alone on the first connect and restarts them on reconnect after an observed tip", async () => {
+  const { act, createElement } = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { QueryClient, QueryClientProvider, QueryObserver } = await import("@tanstack/react-query");
+  const { useTipStore } = await import("../../stores/tipStore");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const key = ["dingo", "address", "addr", "transactions", 1];
+  const fetches = vi.fn(() => new Promise<never>(() => {}));
+  const observer = new QueryObserver(client, { queryKey: key, queryFn: fetches });
+  const unsubscribe = observer.subscribe(() => {});
+  function Reconcile() { useChainReconciliation(); return null; }
+  const root = createRoot(document.createElement("div"));
+  try {
+    useTipStore.setState({ tip: null, lastAction: null });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Reconcile))));
+    expect(fetches).toHaveBeenCalledTimes(1);
+    const step = (lastAction: "apply" | "connect", tip: unknown) =>
+      act(async () => useTipStore.setState((s) => ({ revision: s.revision + 1, lastAction, tip: tip as never })));
+    await step("connect", null);
+    expect(fetches).toHaveBeenCalledTimes(1);
+    await step("apply", { hash: "aa" });
+    const afterApply = fetches.mock.calls.length;
+    await step("connect", null);
+    expect(fetches).toHaveBeenCalledTimes(afterApply + 1);
+  } finally {
+    await act(async () => root.unmount());
+    unsubscribe();
+    client.clear();
+  }
+});
