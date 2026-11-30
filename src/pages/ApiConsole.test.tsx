@@ -81,3 +81,83 @@ it.each([503, 200])("preserves HTTP %s when a Kupo response body is invalid", as
     vi.unstubAllGlobals();
   }
 });
+
+it("fills the Kupo transaction preset from the newest block with a transaction", async () => {
+  const tx = "ab".repeat(32);
+  request.run.mockReset();
+  request.run.mockImplementation(async (path: string) => {
+    if (path === "/api/v0/blocks/latest/txs?count=1&order=desc") return new Response("[]");
+    if (path === "/api/v0/blocks/latest") return new Response('{"previous_block":"prev"}');
+    if (path === "/api/v0/blocks/prev/txs?count=1&order=desc") return new Response(JSON.stringify([tx]));
+    return new Response("{}", { status: 404 });
+  });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = container.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "kupo";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const presets = container.querySelector<HTMLSelectElement>('[aria-label="Endpoint presets"]')!;
+    expect([...presets.options].map(o => o.textContent)).not.toContain("Recent unspent outputs");
+    await act(async () => {
+      presets.value = "Outputs of the latest transaction";
+      presets.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(container.querySelector<HTMLInputElement>("#api-endpoint")!.value).toBe(`/matches/*@${tx}`);
+    expect(presets.value).toBe("Outputs of the latest transaction");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+it("leaves the Kupo transaction preset unexecutable when it cannot be filled in", async () => {
+  request.run.mockReset();
+  request.run.mockImplementation(async () => new Response("{}", { status: 500 }));
+  const fetchMock = vi.fn(async () => new Response("[]"));
+  vi.stubGlobal("fetch", fetchMock);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = container.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "kupo";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const presets = container.querySelector<HTMLSelectElement>('[aria-label="Endpoint presets"]')!;
+    await act(async () => {
+      presets.value = "Outputs of the latest transaction";
+      presets.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.querySelector<HTMLInputElement>("#api-endpoint")!.value).toBe("");
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true }),
+      );
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(presets.value).toBe("");
+    const tx = "cd".repeat(32);
+    request.run.mockImplementation(async (path: string) =>
+      path === "/api/v0/blocks/latest/txs?count=1&order=desc"
+        ? new Response(JSON.stringify([tx]))
+        : new Response("{}", { status: 500 }));
+    await act(async () => {
+      presets.value = "Outputs of the latest transaction";
+      presets.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(container.querySelector<HTMLInputElement>("#api-endpoint")!.value).toBe(`/matches/*@${tx}`);
+    expect(presets.value).toBe("Outputs of the latest transaction");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});

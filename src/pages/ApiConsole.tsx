@@ -16,13 +16,40 @@ interface EndpointPreset {
   label: string;
   path: string;
   body?: string;
+  // Fills in a path that depends on chain state when the preset is chosen.
+  resolvePath?: (signal: AbortSignal) => Promise<string>;
+}
+
+// How many blocks back from the tip to look for one carrying a transaction.
+const RECENT_TRANSACTION_BLOCKS = 20;
+
+async function readBlockfrostJson<T>(path: string, signal: AbortSignal): Promise<T> {
+  const response = await blockfrostFetchResponse(path, { method: "GET", signal });
+  if (!response.ok) throw new Error(`Dingo returned ${response.status} for ${path}.`);
+  return (await response.json()) as T;
+}
+
+// Every wildcard match pattern makes Dingo scan the whole UTxO set before the
+// first record, which takes tens of seconds on mainnet. A transaction-scoped
+// pattern is answered from an index, so the preset names the outputs of the
+// newest transaction instead.
+async function recentTransactionMatchesPath(signal: AbortSignal): Promise<string> {
+  let block = "latest";
+  for (let i = 0; i < RECENT_TRANSACTION_BLOCKS; i++) {
+    const txs = await readBlockfrostJson<string[]>(`/api/v0/blocks/${block}/txs?count=1&order=desc`, signal);
+    if (txs.length > 0) return `/matches/*@${txs[0]}`;
+    const info = await readBlockfrostJson<{ previous_block: string | null }>(`/api/v0/blocks/${block}`, signal);
+    if (!info.previous_block) break;
+    block = info.previous_block;
+  }
+  throw new Error(`No transaction in the newest ${RECENT_TRANSACTION_BLOCKS} blocks.`);
 }
 
 const KUPO_PRESETS: EndpointPreset[] = [
   { label: "Kupo index health", path: "/health" },
   { label: "Recent checkpoints", path: "/checkpoints" },
   { label: "Indexed patterns", path: "/patterns" },
-  { label: "Recent unspent outputs", path: "/matches/*?unspent&order=most_recent_first" },
+  { label: "Outputs of the latest transaction", path: "/matches/*@{latest transaction}", resolvePath: recentTransactionMatchesPath },
 ];
 const BLOCKFROST_PRESETS: EndpointPreset[] = [
   { label: "Health", path: "/health" },
@@ -145,6 +172,7 @@ export default function ApiConsole() {
   const [result, setResult] = useState<ConsoleResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resolvedPreset, setResolvedPreset] = useState<{ label: string; path: string } | null>(null);
   const generation = useRef(0);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => {
@@ -161,6 +189,30 @@ export default function ApiConsole() {
     setError(null);
     update();
   }
+  async function resolvePreset(preset: EndpointPreset) {
+    const controller = new AbortController();
+    pending.current = controller;
+    const requestGeneration = generation.current;
+    setResolvedPreset({ label: preset.label, path: "" });
+    setLoading(true);
+    try {
+      const resolved = await preset.resolvePath!(controller.signal);
+      if (generation.current !== requestGeneration) return;
+      setResolvedPreset({ label: preset.label, path: resolved });
+      setPath(resolved);
+    } catch (cause) {
+      if (generation.current !== requestGeneration) return;
+      // Leaving the selector on the failed preset would make re-selecting it a no-op, so it could not be retried.
+      setResolvedPreset(null);
+      setError(cause instanceof Error ? cause.message : "Could not fill in the preset.");
+    } finally {
+      if (generation.current === requestGeneration) {
+        pending.current = null;
+        setLoading(false);
+      }
+    }
+  }
+
   const presets = target === "mesh" ? MESH_PRESETS : target === "kupo" ? KUPO_PRESETS : BLOCKFROST_PRESETS;
   const baseUrl =
     target === "mesh" ? DINGO_CONFIG.meshUrl : target === "kupo" ? DINGO_CONFIG.kupoUrl : DINGO_CONFIG.blockfrostUrl;
@@ -366,16 +418,18 @@ export default function ApiConsole() {
             </span>
             <select
               aria-label="Endpoint presets"
-              value={presets.some((preset) => preset.path === path) ? path : ""}
+              value={presets.find((preset) => preset.path === path || (resolvedPreset?.label === preset.label && resolvedPreset.path === path))?.label ?? ""}
               onChange={(event) => {
                 const preset = presets.find(
-                  (preset) => preset.path === event.target.value,
+                  (preset) => preset.label === event.target.value,
                 );
                 if (preset) {
                   editRequest(() => {
-                    setPath(preset.path);
+                    // A resolvable preset's path is a placeholder that Kupo would accept as a pattern, so it never becomes the request path.
+                    setPath(preset.resolvePath ? "" : preset.path);
                     setBody(preset.body ?? "{}");
                   });
+                  if (preset.resolvePath) void resolvePreset(preset);
                 }
               }}
               className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-slate-100"
@@ -384,7 +438,7 @@ export default function ApiConsole() {
                 Custom endpoint
               </option>
               {presets.map((preset) => (
-                <option key={preset.path} value={preset.path}>
+                <option key={preset.label} value={preset.label}>
                   {preset.label}
                 </option>
               ))}
