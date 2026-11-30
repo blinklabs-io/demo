@@ -58,25 +58,30 @@ function AddressDetailContent({ address }: { address?: string }) {
 
   const summaryQuery = useQuery({
     queryKey: ["dingo", "address", address],
-    queryFn: () =>
-      blockfrostFetch<AddressResponse>(`/api/v0/addresses/${address}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<AddressResponse>(
+        `/api/v0/addresses/${address}`,
+        { signal },
+      ),
     enabled: Boolean(address),
   });
 
   const utxosQuery = useQuery({
     queryKey: ["dingo", "address", address, "utxos", utxoPage],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<AddressUtxo[]>(
         `/api/v0/addresses/${address}/utxos?page=${utxoPage}&count=${PAGE_SIZE}`,
+        { signal },
       ),
     enabled: Boolean(address),
   });
 
   const txsQuery = useQuery({
     queryKey: ["dingo", "address", address, "transactions", txPage],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<AddressTransaction[]>(
         `/api/v0/addresses/${address}/transactions?page=${txPage}&count=${PAGE_SIZE}&order=desc`,
+        { signal },
       ),
     enabled: Boolean(address),
   });

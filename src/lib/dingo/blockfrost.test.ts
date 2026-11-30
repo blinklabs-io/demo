@@ -77,3 +77,38 @@ it("serializes heavy epoch summaries instead of running their aggregates concurr
     await Promise.all([first, second]);
   }
 });
+
+it("releases a read-lane slot when a queued or an admitted request is aborted", async () => {
+  const signals: AbortSignal[] = [];
+  vi.mocked(fetch).mockImplementation((_input, init) => {
+    const signal = init!.signal!;
+    signals.push(signal);
+    return new Promise<Response>((_, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
+    );
+  });
+  const admitted = new AbortController();
+  const queued = new AbortController();
+  const next = new AbortController();
+  const first = blockfrostFetch("/api/v0/governance/dreps/drep1lanea", { signal: admitted.signal });
+  const second = blockfrostFetch("/api/v0/governance/dreps/drep1laneb", { signal: queued.signal });
+  const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+  try {
+    await flush();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    queued.abort();
+    await expect(second).rejects.toMatchObject({ name: "AbortError" });
+    const third = blockfrostFetch("/api/v0/governance/dreps/drep1lanec", { signal: next.signal });
+    await flush();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    admitted.abort();
+    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    await flush();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(fetch).mock.calls[1][0]).toContain("drep1lanec");
+    next.abort();
+    await expect(third).rejects.toMatchObject({ name: "AbortError" });
+  } finally {
+    for (const controller of [admitted, queued, next]) controller.abort();
+  }
+});

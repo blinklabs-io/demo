@@ -43,7 +43,11 @@ export default function ExplorerOverview() {
   });
   const genesisQuery = useQuery({
     queryKey: ["dingo", "genesis"],
-    queryFn: () => blockfrostFetch<GenesisResponse>("/api/v0/genesis"),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<GenesisResponse>(
+        "/api/v0/genesis",
+        { signal },
+      ),
     staleTime: Infinity,
   });
   const blocks = blocksQuery.data?.blocks ?? [];
@@ -61,9 +65,10 @@ export default function ExplorerOverview() {
   );
   const txs = useQuery({
     queryKey: ["dingo", "block", latest?.hash, "txs", "latest-preview"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<string[]>(
         `/api/v0/blocks/${latest!.hash}/txs?count=8&order=desc`,
+        { signal },
       ),
     enabled: Boolean(latest),
   });

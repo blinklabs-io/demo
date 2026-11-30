@@ -104,9 +104,10 @@ export function PoolIdentity({
 }) {
   const query = useQuery({
     queryKey: ["dingo", "pool", poolId, "metadata"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<PoolMetadata>(
         `/api/v0/pools/${encodeURIComponent(poolId)}/metadata`,
+        { signal },
       ),
     enabled: metadata === undefined,
     staleTime: 3_600_000,

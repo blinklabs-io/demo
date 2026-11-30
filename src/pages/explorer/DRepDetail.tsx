@@ -30,16 +30,20 @@ export default function DRepDetail() {
 
   const drepQuery = useQuery({
     queryKey: ["dingo", "drep", drepId],
-    queryFn: () =>
-      blockfrostFetch<DRepResponse>(`/api/v0/governance/dreps/${drepId}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<DRepResponse>(
+        `/api/v0/governance/dreps/${drepId}`,
+        { signal },
+      ),
     enabled: Boolean(drepId),
   });
 
   const metadataQuery = useQuery({
     queryKey: ["dingo", "drep", drepId, "metadata"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<{ json_metadata: unknown }>(
         `/api/v0/governance/dreps/${drepId}/metadata`,
+        { signal },
       ),
     enabled: Boolean(drepId) && !drepId?.startsWith("drep_always_"),
     staleTime: 300_000,

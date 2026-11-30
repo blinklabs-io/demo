@@ -55,9 +55,10 @@ interface Committee {
 function ProposalCard({ row }: { row: ProposalSummary }) {
   const metadata = useQuery({
     queryKey: ["dingo", "proposal", row.id, "metadata"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<{ json_metadata?: unknown }>(
         `/api/v0/governance/proposals/${encodeURIComponent(row.id)}/metadata`,
+        { signal },
       ),
     staleTime: 300_000,
     retry: false,
@@ -103,7 +104,11 @@ export default function Governance() {
   );
   const committee = useQuery({
     queryKey: ["dingo", "committee"],
-    queryFn: () => blockfrostFetch<Committee>("/api/v0/governance/committee"),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<Committee>(
+        "/api/v0/governance/committee",
+        { signal },
+      ),
   });
 
   return (
@@ -227,7 +232,7 @@ export function ProposalDetail() {
   const path = `/api/v0/governance/proposals/${encodeURIComponent(id ?? "")}`;
   const proposal = useQuery({
     queryKey: ["dingo", "proposal", id],
-    queryFn: () => blockfrostFetch<Proposal>(path),
+    queryFn: ({ signal }) => blockfrostFetch<Proposal>(path, { signal }),
     enabled: Boolean(id),
     refetchInterval: 60000,
   });

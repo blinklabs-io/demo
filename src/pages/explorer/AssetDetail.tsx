@@ -28,7 +28,11 @@ export default function AssetDetail() {
 
   const assetQuery = useQuery({
     queryKey: ["dingo", "asset", assetId],
-    queryFn: () => blockfrostFetch<AssetResponse>(`/api/v0/assets/${assetId}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<AssetResponse>(
+        `/api/v0/assets/${assetId}`,
+        { signal },
+      ),
     enabled: Boolean(assetId),
   });
 

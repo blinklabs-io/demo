@@ -128,7 +128,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
 
   const txQuery = useQuery({
     queryKey: ["dingo", "tx", hash],
-    queryFn: () => blockfrostFetch<TransactionResponse>(`/api/v0/txs/${hash}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<TransactionResponse>(
+        `/api/v0/txs/${hash}`,
+        { signal },
+      ),
     enabled: Boolean(hash),
     refetchInterval: 10000,
     retry: (failureCount, error) =>
@@ -180,8 +184,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
 
   const utxosQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "utxos"],
-    queryFn: () =>
-      blockfrostFetch<TransactionUtxosResponse>(`/api/v0/txs/${hash}/utxos`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<TransactionUtxosResponse>(
+        `/api/v0/txs/${hash}/utxos`,
+        { signal },
+      ),
     enabled: Boolean(hash) && !isPending,
   });
 
@@ -189,42 +196,59 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
 
   const delegationsQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "delegations"],
-    queryFn: () =>
-      blockfrostFetch<DelegationRow[]>(`/api/v0/txs/${hash}/delegations`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<DelegationRow[]>(
+        `/api/v0/txs/${hash}/delegations`,
+        { signal },
+      ),
     enabled: technicalOpen && Boolean(hash && tx && tx.delegation_count > 0),
   });
 
   const withdrawalsQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "withdrawals"],
-    queryFn: () =>
-      blockfrostFetch<WithdrawalRow[]>(`/api/v0/txs/${hash}/withdrawals`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<WithdrawalRow[]>(
+        `/api/v0/txs/${hash}/withdrawals`,
+        { signal },
+      ),
     enabled: technicalOpen && Boolean(hash && tx && tx.withdrawal_count > 0),
   });
 
   const confirmedTxEnabled = Boolean(hash && tx && !isPending);
   const metadataQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "metadata"],
-    queryFn: () => blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/metadata`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/metadata`,
+        { signal },
+      ),
     enabled: confirmedTxEnabled && technicalOpen,
     retry: false,
   });
   const metadataCborQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "metadata-cbor"],
-    queryFn: () =>
-      blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/metadata/cbor`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/metadata/cbor`,
+        { signal },
+      ),
     enabled: confirmedTxEnabled && technicalOpen,
     retry: false,
   });
   const transactionCborQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "cbor"],
-    queryFn: () =>
-      blockfrostFetch<{ cbor: string }>(`/api/v0/txs/${hash}/cbor`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<{ cbor: string }>(`/api/v0/txs/${hash}/cbor`, { signal }),
     enabled: confirmedTxEnabled,
     retry: false,
   });
   const stakesQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "stakes"],
-    queryFn: () => blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/stakes`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/stakes`,
+        { signal },
+      ),
     enabled:
       confirmedTxEnabled &&
       technicalOpen &&
@@ -233,7 +257,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
   });
   const mirsQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "mirs"],
-    queryFn: () => blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/mirs`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/mirs`,
+        { signal },
+      ),
     enabled:
       confirmedTxEnabled &&
       technicalOpen &&
@@ -242,8 +270,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
   });
   const poolUpdatesQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "pool-updates"],
-    queryFn: () =>
-      blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/pool_updates`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/pool_updates`,
+        { signal },
+      ),
     enabled:
       confirmedTxEnabled &&
       technicalOpen &&
@@ -252,8 +283,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
   });
   const poolRetiresQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "pool-retires"],
-    queryFn: () =>
-      blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/pool_retires`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/pool_retires`,
+        { signal },
+      ),
     enabled:
       confirmedTxEnabled &&
       technicalOpen &&
@@ -262,7 +296,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
   });
   const redeemersQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "redeemers"],
-    queryFn: () => blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/redeemers`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/redeemers`,
+        { signal },
+      ),
     enabled:
       confirmedTxEnabled &&
       technicalOpen &&
@@ -271,8 +309,11 @@ function TxDetailBody({ hash }: { hash: string | undefined }) {
   });
   const requiredSignersQuery = useQuery({
     queryKey: ["dingo", "tx", hash, "required-signers"],
-    queryFn: () =>
-      blockfrostFetch<unknown[]>(`/api/v0/txs/${hash}/required_signers`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<unknown[]>(
+        `/api/v0/txs/${hash}/required_signers`,
+        { signal },
+      ),
     enabled: confirmedTxEnabled && technicalOpen,
     retry: false,
   });

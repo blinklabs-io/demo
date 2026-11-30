@@ -50,8 +50,11 @@ export default function AccountDetail() {
 
   const summaryQuery = useQuery({
     queryKey: ["dingo", "account", stakeAddress],
-    queryFn: () =>
-      blockfrostFetch<AccountResponse>(`/api/v0/accounts/${stakeAddress}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<AccountResponse>(
+        `/api/v0/accounts/${stakeAddress}`,
+        { signal },
+      ),
     enabled: Boolean(stakeAddress),
   });
 

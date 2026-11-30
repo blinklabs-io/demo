@@ -74,7 +74,9 @@ it("resolves uppercase pending IDs with the same lowercase identity as the track
         .querySelector("[data-tracked-hash]")
         ?.getAttribute("data-tracked-hash"),
     ).toBe(hash);
-    expect(blockfrostFetch).toHaveBeenCalledWith(`/api/v0/txs/${hash}`);
+    expect(blockfrostFetch).toHaveBeenCalledWith(`/api/v0/txs/${hash}`, {
+      signal: expect.any(AbortSignal),
+    });
   } finally {
     await act(async () => root.unmount());
     client.clear();

@@ -57,18 +57,26 @@ function date(value: number): string {
 export default function NetworkDetail() {
   const networkQuery = useQuery({
     queryKey: ["dingo", "network"],
-    queryFn: () => blockfrostFetch<NetworkResponse>("/api/v0/network"),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<NetworkResponse>(
+        "/api/v0/network",
+        { signal },
+      ),
     refetchInterval: 60_000,
   });
   const genesisQuery = useQuery({
     queryKey: ["dingo", "genesis"],
-    queryFn: () => blockfrostFetch<GenesisResponse>("/api/v0/genesis"),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<GenesisResponse>(
+        "/api/v0/genesis",
+        { signal },
+      ),
     staleTime: Infinity,
   });
   const erasQuery = useQuery({
     queryKey: ["dingo", "network", "eras"],
-    queryFn: () =>
-      blockfrostFetch<NetworkEraResponse[]>("/api/v0/network/eras"),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<NetworkEraResponse[]>("/api/v0/network/eras", { signal }),
     staleTime: Infinity,
   });
 

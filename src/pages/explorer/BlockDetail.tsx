@@ -43,7 +43,11 @@ export default function BlockDetail() {
 
   const blockQuery = useQuery({
     queryKey: ["dingo", "block", id],
-    queryFn: () => blockfrostFetch<BlockDetailResponse>(`/api/v0/blocks/${id}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<BlockDetailResponse>(
+        `/api/v0/blocks/${id}`,
+        { signal },
+      ),
     enabled: Boolean(id),
   });
 

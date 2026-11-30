@@ -46,15 +46,21 @@ export default function PoolDetail() {
 
   const poolQuery = useQuery({
     queryKey: ["dingo", "pool", poolId],
-    queryFn: () =>
-      blockfrostFetch<PoolDetailResponse>(`/api/v0/pools/${poolId}`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<PoolDetailResponse>(
+        `/api/v0/pools/${poolId}`,
+        { signal },
+      ),
     enabled: Boolean(poolId),
   });
 
   const metadataQuery = useQuery({
     queryKey: ["dingo", "pool", poolId, "metadata"],
-    queryFn: () =>
-      blockfrostFetch<PoolMetadataResponse>(`/api/v0/pools/${poolId}/metadata`),
+    queryFn: ({ signal }) =>
+      blockfrostFetch<PoolMetadataResponse>(
+        `/api/v0/pools/${poolId}/metadata`,
+        { signal },
+      ),
     enabled: Boolean(poolId),
   });
 
