@@ -202,6 +202,8 @@ export default function ApiConsole() {
       setPath(resolved);
     } catch (cause) {
       if (generation.current !== requestGeneration) return;
+      // Leaving the selector on the failed preset would make re-selecting it a no-op, so it could not be retried.
+      setResolvedPreset(null);
       setError(cause instanceof Error ? cause.message : "Could not fill in the preset.");
     } finally {
       if (generation.current === requestGeneration) {

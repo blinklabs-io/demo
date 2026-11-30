@@ -143,6 +143,18 @@ it("leaves the Kupo transaction preset unexecutable when it cannot be filled in"
       );
     });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(presets.value).toBe("");
+    const tx = "cd".repeat(32);
+    request.run.mockImplementation(async (path: string) =>
+      path === "/api/v0/blocks/latest/txs?count=1&order=desc"
+        ? new Response(JSON.stringify([tx]))
+        : new Response("{}", { status: 500 }));
+    await act(async () => {
+      presets.value = "Outputs of the latest transaction";
+      presets.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(container.querySelector<HTMLInputElement>("#api-endpoint")!.value).toBe(`/matches/*@${tx}`);
+    expect(presets.value).toBe("Outputs of the latest transaction");
   } finally {
     await act(async () => root.unmount());
     container.remove();
