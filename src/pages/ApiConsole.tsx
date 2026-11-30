@@ -193,6 +193,7 @@ export default function ApiConsole() {
     const controller = new AbortController();
     pending.current = controller;
     const requestGeneration = generation.current;
+    setResolvedPreset({ label: preset.label, path: "" });
     setLoading(true);
     try {
       const resolved = await preset.resolvePath!(controller.signal);
@@ -422,7 +423,8 @@ export default function ApiConsole() {
                 );
                 if (preset) {
                   editRequest(() => {
-                    setPath(preset.path);
+                    // A resolvable preset's path is a placeholder that Kupo would accept as a pattern, so it never becomes the request path.
+                    setPath(preset.resolvePath ? "" : preset.path);
                     setBody(preset.body ?? "{}");
                   });
                   if (preset.resolvePath) void resolvePreset(preset);
