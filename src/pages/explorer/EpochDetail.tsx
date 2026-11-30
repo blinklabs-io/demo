@@ -47,23 +47,24 @@ export default function EpochDetail() {
   const now = useNow(15_000);
   const tipQuery = useQuery({
     queryKey: ["dingo", "epoch-clock-tip"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<{ epoch: number; epoch_slot: number }>(
         "/api/v0/blocks/latest",
+        { signal },
       ),
     refetchInterval: 30_000,
     enabled: !invalidEpoch,
   });
   const erasQuery = useQuery({
     queryKey: ["dingo", "network", "eras"],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       blockfrostFetch<
         {
           start: { epoch: number; time: number };
           end: { epoch: number } | null;
           parameters: { epoch_length: number; slot_length: number };
         }[]
-      >("/api/v0/network/eras"),
+      >("/api/v0/network/eras", { signal }),
     staleTime: 60_000,
     enabled: !invalidEpoch,
   });
