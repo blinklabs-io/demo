@@ -18,7 +18,7 @@ it.each(["full", "missing", "pre-plutus"])("shares the header read and reports m
   const missing = mode === "missing", prePlutus = mode === "pre-plutus";
   const header = `828a${"00".repeat(6)}1903840000820b0040`;
   const legacy = `828f${"00".repeat(7)}190384${"00".repeat(5)}040040`;
-  const nativeBytes = hexToBytes(prePlutus ? `84${legacy}8081a0a0` : `85${header}8081a1058184000000821903e801a080`);
+  const nativeBytes = hexToBytes(prePlutus ? `820484${legacy}8081a0a0` : `820785${header}8081a1058184000000821903e801a080`);
   const fetchBlock = vi.fn(async () => ({ nativeBytes, parsedBlock: { header: { hash: hexToBytes(hash) } } }));
   vi.mocked(getSyncClient).mockReturnValue({ fetchBlock } as unknown as ReturnType<typeof getSyncClient>);
   vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({

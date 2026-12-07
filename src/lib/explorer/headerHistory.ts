@@ -4,6 +4,7 @@ import { DINGO_CONFIG, DINGO_NETWORK } from "../dingo/config";
 import { getSyncClient } from "../dingo/utxorpc/streaming";
 import { bytesToHex, hexToBytes } from "../dingo/utxorpc/bytes";
 import { matchesDingoRestGenesis } from "../dingo/networkIdentity";
+import { unwrapNativeBlock } from "../dingo/nativeBlock";
 
 export interface HeaderHistoryRow {
   hash: string;
@@ -141,7 +142,7 @@ function nativeHeader(
       "Dingo returned a block without native Cardano header data.",
     );
   const reader = new Core.CborReader(
-    Core.HexBlob(bytesToHex(block.nativeBytes)),
+    Core.HexBlob.fromBytes(unwrapNativeBlock(block.nativeBytes)),
   );
   const blockLength = reader.readStartArray();
   if (blockLength !== 2 && blockLength !== 4 && blockLength !== 5)
@@ -236,12 +237,15 @@ export async function loadHeaderHistory({
         !Number.isSafeInteger(era.parameters?.slot_length) ||
         era.parameters.slot_length <= 0 ||
         (i > 0 &&
-          (era.start.slot <= eras[i - 1].start.slot ||
-            startTime(era) <= startTime(eras[i - 1]))),
+          (era.start.slot < eras[i - 1].start.slot ||
+            startTime(era) < startTime(eras[i - 1]) ||
+            (era.start.slot === eras[i - 1].start.slot) !==
+              (startTime(era) === startTime(eras[i - 1])))),
     )
   )
     throw new Error("Dingo returned invalid era timing for header history.");
   const timeAtSlot = (slot: number) => {
+    // Skipped eras share both boundaries; the last era there owns the slot clock.
     const era = eras.findLast((era) => era.start.slot <= slot);
     if (!era) throw new Error("Dingo has no era timing for this block.");
     const time =
@@ -339,20 +343,21 @@ export async function loadHeaderHistory({
     total,
   });
   onProgress?.(progress(false));
-  let cursor: HeaderHistorySnapshot | undefined =
-    rows[rows.length - 1] ?? before;
+  // Start and continuation tokens name the first block of the requested page.
+  let cursor: Pick<HeaderHistorySnapshot, "hash" | "height" | "slot"> =
+    rows.length && rows.length < total
+      ? await atHeight(rows[rows.length - 1].height + 1)
+      : first;
   const client = getSyncClient();
   while (rows.length < total) {
     signal?.throwIfAborted();
     const response = await client.inner.dumpHistory(
       {
-        startToken: cursor
-          ? {
-              hash: hexToBytes(cursor.hash),
-              slot: BigInt(cursor.slot),
-              height: BigInt(cursor.height),
-            }
-          : undefined,
+        startToken: {
+          hash: hexToBytes(cursor.hash),
+          slot: BigInt(cursor.slot),
+          height: BigInt(cursor.height),
+        },
         maxItems: PAGE_SIZE,
       },
       { signal },
@@ -362,10 +367,14 @@ export async function loadHeaderHistory({
       throw new Error(
         "Dingo returned an empty or oversized header-history page before the snapshot was reached.",
       );
-    for (const block of response.block) {
+    for (const [index, block] of response.block.entries()) {
       const row = nativeHeader(block, timeAtSlot),
         previous = rows[rows.length - 1] ?? before;
       if (
+        (index === 0 &&
+          (row.hash !== cursor.hash ||
+            row.height !== cursor.height ||
+            row.slot !== cursor.slot)) ||
         row.height !== (previous ? previous.height + 1 : first.height) ||
         row.parent !== (previous?.hash ?? first.previous_block) ||
         (previous &&
@@ -396,14 +405,19 @@ export async function loadHeaderHistory({
       const next = response.nextToken;
       if (
         !next ||
-        bytesToHex(next.hash) !== tail.hash ||
-        safeUInt(next.height) !== tail.height ||
-        safeUInt(next.slot) !== tail.slot
+        !HASH.test(bytesToHex(next.hash)) ||
+        safeUInt(next.height) !== tail.height + 1 ||
+        safeUInt(next.slot) <= tail.slot ||
+        safeUInt(next.slot) > snapshot.slot
       )
         throw new Error(
           "Dingo did not return an advancing header-history continuation token.",
         );
-      cursor = tail;
+      cursor = {
+        hash: bytesToHex(next.hash),
+        height: safeUInt(next.height),
+        slot: safeUInt(next.slot),
+      };
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   }

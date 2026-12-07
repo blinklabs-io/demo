@@ -38,7 +38,7 @@ const older = {
 const header = `828a${"00".repeat(6)}1903840000820b0040`;
 function bytes(memory: number, steps: number) {
   return hexToBytes(
-    `85${header}8081a105818400000082${memory.toString(16).padStart(2, "0")}${steps.toString(16).padStart(2, "0")}a080`,
+    `820785${header}8081a105818400000082${memory.toString(16).padStart(2, "0")}${steps.toString(16).padStart(2, "0")}a080`,
   );
 }
 
