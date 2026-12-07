@@ -72,7 +72,11 @@ function chain(
         time: timing(slot),
       },
       block: {
-        nativeBytes,
+        nativeBytes: new Core.CborWriter()
+          .writeStartArray(2)
+          .writeInt(dijkstra ? 8 : 7)
+          .writeEncodedValue(nativeBytes)
+          .encode(),
         chain: {
           case: "cardano",
           value: {
@@ -121,19 +125,19 @@ function response() {
       maxItems: number;
     }) => {
       const start = request.startToken
-        ? Number(request.startToken.height) + 1
+        ? Number(request.startToken.height)
         : 0;
       const end = Math.min(start + 2, tip + 1);
       const page = blocks.slice(start, end);
-      const last = page.at(-1)?.summary;
+      const next = blocks[end]?.summary;
       return {
         block: page.map((r) => r.block),
         nextToken:
-          end < tip + 1 && last
+          end < tip + 1 && next
             ? {
-                height: BigInt(last.height),
-                slot: BigInt(last.slot),
-                hash: hexToBytes(last.hash),
+                height: BigInt(next.height),
+                slot: BigInt(next.slot),
+                hash: hexToBytes(next.hash),
               }
             : undefined,
       };
@@ -170,6 +174,38 @@ it("accepts era start times relative to system start", async () => {
   const result = await loadHeaderHistory();
   expect(result.rows.map((r) => r.height)).toEqual([4, 5, 6, 7, 8]);
 });
+it("uses the last era at a shared boundary when earlier eras were skipped", async () => {
+  Object.assign(DINGO_NETWORK, { id: "dijkstra", networkMagic: 6 });
+  genesis.network_magic = 6;
+  blocks = chain(12, Infinity, 0, true);
+  eras = [
+    { start: { slot: 0, time: 0 }, parameters: { slot_length: 20 } },
+    ...Array.from({ length: 6 }, () => ({
+      start: { slot: 0, time: 0 }, parameters: { slot_length: 1 },
+    })),
+    { start: { slot: 108000, time: 108000 }, parameters: { slot_length: 2 } },
+    { start: { slot: 108000, time: 108000 }, parameters: { slot_length: 1 } },
+  ];
+  const result = await loadHeaderHistory();
+  expect(result.complete).toBe(true);
+  expect(result.rows.map((row) => [row.height, row.time, row.major])).toEqual([
+    [4, base + 86400, "12"],
+    [5, base + 108000, "12"],
+    [6, base + 129600, "12"],
+    [7, base + 151200, "12"],
+    [8, base + 172800, "12"],
+  ]);
+});
+it.each([
+  [10, 11], [11, 10], [9, 11], [11, 9],
+])("rejects inconsistent era boundaries at slot %s and time %s", async (slot, time) => {
+  eras = [
+    { start: { slot: 10, time: 10 }, parameters: { slot_length: 1 } },
+    { start: { slot, time }, parameters: { slot_length: 1 } },
+  ];
+  await expect(loadHeaderHistory()).rejects.toThrow("invalid era timing");
+  expect(dump).not.toHaveBeenCalled();
+});
 it("loads every header at the inclusive cutoff through a fixed tip, honoring continuation on short byte-capped pages", async () => {
   const updates: HeaderHistoryProgress[] = [];
   const result = await loadHeaderHistory({
@@ -183,11 +219,11 @@ it("loads every header at the inclusive cutoff through a fixed tip, honoring con
   expect(result.cachedRows).toBe(0);
   expect(dump).toHaveBeenCalledTimes(3);
   expect(dump.mock.calls[0][0]).toMatchObject({
-    startToken: { height: 3n, slot: BigInt(blocks[3].summary.slot) },
+    startToken: { height: 4n, slot: BigInt(blocks[4].summary.slot) },
     maxItems: 100,
   });
   expect(bytesToHex(dump.mock.calls[0][0].startToken.hash)).toBe(
-    blocks[3].summary.hash,
+    blocks[4].summary.hash,
   );
   expect(updates.map((p) => [p.rows.length, p.complete])).toEqual([
     [0, false],
@@ -243,7 +279,7 @@ it("reuses only a canonically validated cached prefix and fetches the new tail",
   expect(result.cached).toBe(true);
   expect(result.rows.map((r) => r.height)).toEqual([5, 6, 7, 8, 9]);
   expect(dump).toHaveBeenCalledTimes(1);
-  expect(dump.mock.calls[0][0].startToken.height).toBe(8n);
+  expect(dump.mock.calls[0][0].startToken.height).toBe(9n);
   expect(fetch.mock.calls.some(([path]) => path === "/api/v0/blocks/8")).toBe(
     true,
   );
@@ -332,7 +368,7 @@ it("resumes an aborted partial cache only after validating it on the selected ch
   const result = await loadHeaderHistory();
   expect(result.cachedRows).toBe(2);
   expect(result.complete).toBe(true);
-  expect(dump.mock.calls[0][0].startToken.height).toBe(5n);
+  expect(dump.mock.calls[0][0].startToken.height).toBe(6n);
 });
 it("rejects inconsistent network and clock data before loading history", async () => {
   const real = fetch.getMockImplementation()!;

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { Core } from "@blaze-cardano/sdk";
 import { bytesToHex } from "./utxorpc/bytes";
 import { getSyncClient } from "./utxorpc/streaming";
+import { unwrapNativeBlock } from "./nativeBlock";
 
 export interface HeaderVersion {
   major: string;
@@ -42,7 +43,7 @@ export function blockBytesQuery(hash: string, slot: number) {
         bytesToHex(block.parsedBlock.header?.hash ?? new Uint8Array()) !== hash
       )
         throw new Error("Returned block does not match the requested hash");
-      return block.nativeBytes;
+      return unwrapNativeBlock(block.nativeBytes);
     },
   });
 }
