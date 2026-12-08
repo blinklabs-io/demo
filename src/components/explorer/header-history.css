@@ -395,6 +395,34 @@
 }
 
 @media (max-width: 760px) {
+  .header-node-columns {
+    display: none;
+  }
+  .header-node-legend > button {
+    grid-template-columns: 20px minmax(0, 1fr) max-content;
+    gap: 4px 12px;
+  }
+  .header-node-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .header-node-version {
+    grid-column: 2;
+    grid-row: 2;
+    overflow-wrap: anywhere;
+  }
+  .header-node-count {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .header-node-bar {
+    grid-column: 2 / 4;
+    grid-row: 3;
+  }
+  .header-node-legend > button > b {
+    grid-column: 3;
+    grid-row: 1;
+  }
   .header-hour-chart {
     gap: 2px;
     height: 120px;
