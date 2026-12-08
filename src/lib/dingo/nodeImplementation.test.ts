@@ -64,10 +64,21 @@ it("resolves the current registry while preserving historical identities", () =>
 it("decodes Amaru payloads with the current registry-linked definition", () => {
   expect(nodeImplementation(String((64 << 8) + 65))).toMatchObject({
     id: "amaru",
-    payloadSummary: "days_since_amaru_epoch: 1 · flags: 0",
+    payloadSummary: "Release date: 2026-01-02",
     decodedPayload: { kind: "decoded", layoutVersion: 0, fields: [
       { name: "days_since_amaru_epoch", value: 1 },
       { name: "flags", value: 0 },
     ] },
   });
+});
+it.each([
+  [65, "Unreleased build"],
+  [2637889, "Release date: 2026-06-11"],
+  [4374593, "Release date: 2026-09-25"],
+  [4374849, "Release date: 2026-09-25"],
+  [268419137, "Release date: 2070-11-09"],
+])("presents Amaru software tag %s as its release date or build status", (minor, expected) => {
+  const node = nodeImplementation(String(minor));
+  expect(node.payloadSummary).toBe(expected);
+  expect(node.detail).toContain(expected);
 });
