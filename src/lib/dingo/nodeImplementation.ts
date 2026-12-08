@@ -78,7 +78,16 @@ export function nodeImplementation(minor: string): NodeIdentity {
   const registered = registeredProducer(0, id, payload);
   if (registered) {
     const decoded = registered.decodedPayload;
-    const payloadSummary = decoded.kind === "decoded"
+    // Amaru layout 0 encodes UTC release days since 2026-01-01; zero is unreleased.
+    // https://github.com/pragma-org/amaru/blob/main/engineering-decision-records/040-cip-0203-block-producer-identifer.md
+    const releaseDay = registered.id === "amaru" && decoded.kind === "decoded" && decoded.layoutVersion === 0
+      ? decoded.fields.find(field => field.name === "days_since_amaru_epoch" && field.type === "integer")
+      : undefined;
+    const payloadSummary = releaseDay && typeof releaseDay.value === "number"
+      ? releaseDay.value === 0
+        ? "Unreleased build"
+        : `Release date: ${new Date(Date.UTC(2026, 0, 1) + releaseDay.value * 86_400_000).toISOString().slice(0, 10)}`
+      : decoded.kind === "decoded"
       ? decoded.fields.map(field => `${field.name}: ${field.label === undefined ? String(field.value) : `${field.label} (${field.value})`}`).join(" · ")
       : undefined;
     return {
