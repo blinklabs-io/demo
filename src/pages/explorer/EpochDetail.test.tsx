@@ -54,6 +54,8 @@ it.each([-1, null, "1666656000"])("does not display epoch dates with invalid gen
     return new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  // The always-mounted health strip may have loaded genesis before this page.
+  client.setQueryData(["dingo", "genesis"], { system_start });
   const container = document.createElement("div");
   const root = createRoot(container);
   try {

@@ -5,6 +5,7 @@ import { getSyncClient } from "../dingo/utxorpc/streaming";
 import { bytesToHex, hexToBytes } from "../dingo/utxorpc/bytes";
 import { matchesDingoRestGenesis } from "../dingo/networkIdentity";
 import { unwrapNativeBlock } from "../dingo/nativeBlock";
+import { eraTimeToUnix } from "./eraTime";
 
 export interface HeaderHistoryRow {
   hash: string;
@@ -222,12 +223,8 @@ export async function loadHeaderHistory({
   const eras: Era[] = DINGO_NETWORK.id === "musashi"
     ? [{ start: { slot: 0, time: genesis.system_start }, parameters: { slot_length: genesis.slot_length } }]
     : await blockfrostFetch<Era[]>("/api/v0/network/eras", { signal });
-  // Blockfrost reports era start times in seconds since system start, while
-  // Dingo reports UNIX timestamps; a value below system_start can only be relative.
   const startTime = (era: Era) =>
-    era.start.time < genesis.system_start
-      ? genesis.system_start + era.start.time
-      : era.start.time;
+    eraTimeToUnix(era.start.time, genesis.system_start);
   if (
     !eras.length ||
     eras.some(

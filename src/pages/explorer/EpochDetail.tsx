@@ -19,6 +19,7 @@ import { blockfrostFetch } from "../../lib/dingo/blockfrost";
 import { Panel, Field } from "../../components/explorer/Panel";
 import { QueryState } from "../../components/explorer/QueryState";
 import { formatNativeCoin } from "../../lib/format";
+import { eraTimeToUnix } from "../../lib/explorer/eraTime";
 
 interface ProtocolParamsResponse {
   epoch: number;
@@ -70,11 +71,13 @@ export default function EpochDetail() {
   });
   const genesisQuery = useQuery({
     queryKey: ["dingo", "genesis"],
-    queryFn: async ({ signal }) => {
-      const genesis = await blockfrostFetch<{ system_start: number }>(
+    queryFn: ({ signal }) =>
+      blockfrostFetch<{ system_start: number }>(
         "/api/v0/genesis",
         { signal },
-      );
+      ),
+    // Validate cached genesis too: the header shares this query key.
+    select: (genesis) => {
       if (!Number.isSafeInteger(genesis.system_start) || genesis.system_start < 0)
         throw new Error("Dingo returned an invalid network genesis time.");
       return genesis;
@@ -96,9 +99,7 @@ export default function EpochDetail() {
   // Normalize before calculating dates, elapsed time, and time remaining.
   const eraStart =
     era && genesisQuery.data
-      ? era.start.time < genesisQuery.data.system_start
-        ? genesisQuery.data.system_start + era.start.time
-        : era.start.time
+      ? eraTimeToUnix(era.start.time, genesisQuery.data.system_start)
       : undefined;
   const starts =
     eraStart !== undefined &&
