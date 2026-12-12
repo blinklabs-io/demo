@@ -8,6 +8,7 @@ import { Field, Panel } from "../../components/explorer/Panel";
 import { QueryState } from "../../components/explorer/QueryState";
 import { blockfrostFetch } from "../../lib/dingo/blockfrost";
 import { formatNativeCoin, nativeTicker } from "../../lib/format";
+import { eraTimeToUnix } from "../../lib/explorer/eraTime";
 
 interface NetworkResponse {
   supply: {
@@ -72,6 +73,11 @@ export default function NetworkDetail() {
         { signal },
       ),
     staleTime: Infinity,
+    select: (genesis) => {
+      if (!Number.isSafeInteger(genesis.system_start) || genesis.system_start < 0)
+        throw new Error("Dingo returned an invalid network genesis time.");
+      return genesis;
+    },
   });
   const erasQuery = useQuery({
     queryKey: ["dingo", "network", "eras"],
@@ -82,7 +88,15 @@ export default function NetworkDetail() {
 
   const network = networkQuery.data;
   const genesis = genesisQuery.data;
-  const eras = erasQuery.data;
+  const eras = genesis
+    ? erasQuery.data?.map((era) => ({
+        ...era,
+        start: { ...era.start, time: eraTimeToUnix(era.start.time, genesis.system_start) },
+        end: era.end
+          ? { ...era.end, time: eraTimeToUnix(era.end.time, genesis.system_start) }
+          : null,
+      }))
+    : undefined;
   const currentTiming = eras?.at(-1);
   const supplyItems = network
     ? [
@@ -184,9 +198,9 @@ export default function NetworkDetail() {
 
       <Panel title="Slot and epoch timing">
         <QueryState
-          hasData={erasQuery.data !== undefined}
-          isLoading={erasQuery.isLoading}
-          error={erasQuery.error}
+          hasData={eras !== undefined}
+          isLoading={erasQuery.isLoading || genesisQuery.isLoading}
+          error={erasQuery.error || genesisQuery.error}
         >
           {currentTiming && (
             <div className="epoch-timing">
@@ -218,9 +232,9 @@ export default function NetworkDetail() {
 
       <Panel title="Protocol timing by era">
         <QueryState
-          hasData={erasQuery.data !== undefined}
-          isLoading={erasQuery.isLoading}
-          error={erasQuery.error}
+          hasData={eras !== undefined}
+          isLoading={erasQuery.isLoading || genesisQuery.isLoading}
+          error={erasQuery.error || genesisQuery.error}
         >
           <div className="overflow-x-auto">
             <table className="data-table">
@@ -236,8 +250,8 @@ export default function NetworkDetail() {
                 </tr>
               </thead>
               <tbody>
-                {(eras ?? []).map((era) => (
-                  <tr key={era.start.slot}>
+                {(eras ?? []).map((era, index) => (
+                  <tr key={index}>
                     <td className="table-strong">
                       <EraName epoch={era.start.epoch} />
                     </td>

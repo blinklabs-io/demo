@@ -19,6 +19,7 @@ import { blockfrostFetch } from "../../lib/dingo/blockfrost";
 import { Panel, Field } from "../../components/explorer/Panel";
 import { QueryState } from "../../components/explorer/QueryState";
 import { formatNativeCoin } from "../../lib/format";
+import { eraTimeToUnix } from "../../lib/explorer/eraTime";
 
 interface ProtocolParamsResponse {
   epoch: number;
@@ -68,6 +69,22 @@ export default function EpochDetail() {
     staleTime: 60_000,
     enabled: !invalidEpoch,
   });
+  const genesisQuery = useQuery({
+    queryKey: ["dingo", "genesis"],
+    queryFn: ({ signal }) =>
+      blockfrostFetch<{ system_start: number }>(
+        "/api/v0/genesis",
+        { signal },
+      ),
+    // Validate cached genesis too: the header shares this query key.
+    select: (genesis) => {
+      if (!Number.isSafeInteger(genesis.system_start) || genesis.system_start < 0)
+        throw new Error("Dingo returned an invalid network genesis time.");
+      return genesis;
+    },
+    staleTime: Infinity,
+    enabled: !invalidEpoch,
+  });
   const selectedEpoch = epoch ? Number(epoch) : tipQuery.data?.epoch;
   const era = erasQuery.data?.find(
     (era) =>
@@ -78,9 +95,18 @@ export default function EpochDetail() {
   const duration = era
     ? era.parameters.epoch_length * era.parameters.slot_length
     : undefined;
+  // Era boundaries can be seconds since genesis or absolute Unix seconds.
+  // Normalize before calculating dates, elapsed time, and time remaining.
+  const eraStart =
+    era && genesisQuery.data
+      ? eraTimeToUnix(era.start.time, genesisQuery.data.system_start)
+      : undefined;
   const starts =
-    era && selectedEpoch !== undefined && duration !== undefined
-      ? era.start.time + (selectedEpoch - era.start.epoch) * duration
+    eraStart !== undefined &&
+    era &&
+    selectedEpoch !== undefined &&
+    duration !== undefined
+      ? eraStart + (selectedEpoch - era.start.epoch) * duration
       : undefined;
   const ends =
     starts !== undefined && duration !== undefined
@@ -159,12 +185,16 @@ export default function EpochDetail() {
       </header>
       <Panel title="Timing">
         <QueryState
-          hasData={Boolean(era && selectedEpoch !== undefined)}
+          hasData={starts !== undefined}
           isLoading={
-            (epoch === undefined && tipQuery.isLoading) || erasQuery.isLoading
+            (epoch === undefined && tipQuery.isLoading) ||
+            erasQuery.isLoading ||
+            genesisQuery.isLoading
           }
           error={
-            (epoch === undefined ? tipQuery.error : null) || erasQuery.error
+            (epoch === undefined ? tipQuery.error : null) ||
+            erasQuery.error ||
+            genesisQuery.error
           }
         >
           {progress !== undefined &&
