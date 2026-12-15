@@ -29,7 +29,12 @@ import {
   unitFromAssetId,
   type AssetHint,
 } from "./assets";
-import { SUNDAE_V3_PROTOCOL, SUNDAE_NETWORK, assertSundaeNetwork } from "./protocol";
+import {
+  SUNDAE_V3_PROTOCOL,
+  SUNDAE_NETWORK,
+  assertSundaeNetwork,
+  assertSundaeV4Network,
+} from "./protocol";
 
 const POOL_NFT_NAME_PREFIX = "000de140";
 
@@ -39,9 +44,14 @@ export class DingoSundaeQueryProvider extends QueryProviderSundaeSwap {
   private readonly datumBuilder = new DatumBuilderV3(SUNDAE_NETWORK);
   private readonly assetHints = new Map<string, AssetHint>();
 
-  constructor(provider: DingoProvider) {
+  constructor(
+    provider: DingoProvider,
+    version = EContractVersion.V3,
+  ) {
     super(SUNDAE_NETWORK);
-    assertSundaeNetwork();
+    if (version === EContractVersion.V3) assertSundaeNetwork();
+    else if (version === EContractVersion.V4) assertSundaeV4Network();
+    else throw new Error("This Dingo query provider supports Sundae V3 or V4.");
     this.provider = provider;
     this.baseUrl = "dingo://utxorpc";
     this.protocol = SUNDAE_V3_PROTOCOL;

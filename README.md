@@ -72,8 +72,9 @@ The existing `VITE_DINGO_*_URL` settings configure Preview. Other networks use
 `VITE_DINGO_<NETWORK>_<API>_URL`, where `<NETWORK>` is `MAINNET`, `PREPROD`,
 `MUSASHI`, `DIJKSTRA`, `PRIME_TESTNET`, or `PRIME_MAINNET`, and `<API>` is
 `BLOCKFROST`, `MESH`, `UTXORPC`, or `KUPO`. Each API must serve the selected
-network. SundaeSwap V3 and V4 use separate verified Mainnet and Preview
-deployments; other creation and participation tools use the selected network.
+network. SundaeSwap V3 uses separate verified Mainnet and Preview deployments;
+V4 additionally uses its verified Musashi deployment. Other creation and
+participation tools use the selected network.
 CIP-30 reports only mainnet versus testnet, so transaction review and signing
 additionally require the actual spending and collateral inputs to be unspent on
 the selected Dingo chain.
@@ -195,7 +196,8 @@ states, transaction lifecycles and Dingo API responsibilities.
   certificate records, redeemers, treasury donations, and required signers
 - CIP-119 DRep names and anchor links, plus active, retired, and expired DRep
   filters
-- Wallet balance, reward withdrawals, send, pool delegation, and SundaeSwap V3 and V4 Mainnet and Preview order flows
+- Wallet balance, reward withdrawals, send, pool delegation, SundaeSwap V3 on
+  Mainnet and Preview, and SundaeSwap V4 on Mainnet, Preview, and Musashi
 - DRep Yes, No, and Abstain votes from governance action pages, with fee review,
   CIP-95 wallet signing, and submission through Dingo
 - Blockfrost-compatible GET console and read-only Mesh POST console
@@ -266,13 +268,13 @@ identified and omitted without inferring balances. Addresses are displayed in
 full with copy controls. Wallets exposing CIP-95 can also show their DRep
 registration.
 
-The swap view offers SundaeSwap V3 and V4 on Mainnet and Preview, alongside
-Minswap on Mainnet. Mainnet SundaeSwap token quantities use raw on-chain units;
-ADA uses six decimals. Mainnet V3 loads selected ADA/USDCx and ADA/NIGHT
+The swap view offers SundaeSwap V3 and V4 on Mainnet and Preview, SundaeSwap V4
+on Musashi, and Minswap on Mainnet. Mainnet SundaeSwap token quantities use raw
+on-chain units; ADA uses six decimals. Mainnet V3 loads selected ADA/USDCx and ADA/NIGHT
 pools by their NFTs instead of scanning the full pool policy. V4 discovers authenticated pool NFTs and verifies the deployed order,
 settings and constraint scripts through Dingo. Discovery uses one bounded
 UTxORPC snapshot per payment credential, with network and script authentication
-on each returned output. Constant-sum and stableswap pools
+on each returned output. Constant-product, constant-sum, and stableswap pools
 support reference quotes and swap intents; pools using other curve modules remain
 visible without offering unsupported quotes. Assets without verified decimal
 metadata use explicitly labelled raw units.
@@ -546,8 +548,10 @@ are checked again around signing. No protocol API is used.
 
 Discover offers native SundaeSwap V3/V4 swaps through Dingo and also links to the official [SundaeSwap](https://app.sundae.fi/) and
 [Liqwid](https://app.liqwid.finance/) mainnet applications. Those links open the
-protocol’s own workspace. Deployment identifiers follow the canonical
+protocol’s own workspace. Minswap deployment identifiers follow the canonical
 [Minswap SDK](https://github.com/minswap/sdk/blob/main/src/types/constants.ts).
+Musashi V4 uses the deployment published by the official
+[Musashi SundaeSwap app](https://app.musashi.sundae.fi/).
 
 ## WingRiders Rapid mainnet swaps
 
@@ -773,7 +777,9 @@ REST, UTxO RPC, and Mesh endpoints. Override them with
 `VITE_DINGO_MUSASHI_BLOCKFROST_URL`, `VITE_DINGO_MUSASHI_UTXORPC_URL`, and
 `VITE_DINGO_MUSASHI_MESH_URL`. Preview and Preprod overrides are not reused.
 Switching networks disconnects the wallet and removes entity-specific context.
-Swap integrations retain their Preview or Preprod contract boundaries.
+Swap integrations retain their deployed contract boundaries: Minswap and
+WingRiders are Mainnet-only, SundaeSwap V3 supports Preview and Mainnet, and V4
+additionally supports Musashi.
 
 The Leios view samples the latest twelve indexed ranking blocks. It decodes
 native Dijkstra headers and bodies, verifies their header hashes and indexed

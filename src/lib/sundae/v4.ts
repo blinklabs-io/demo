@@ -1,8 +1,12 @@
 import { CARDANO_NETWORK_ID } from "../dingo/networkIdentity";
 import { DINGO_NETWORK } from "../dingo/config";
 import { MAINNET_SUNDAE_V4_DEPLOYMENT, MAINNET_SUNDAE_V4_REFERENCES } from "./mainnet";
+import {
+  MUSASHI_SUNDAE_V4_DEPLOYMENT,
+  MUSASHI_SUNDAE_V4_REFERENCES,
+} from "./musashi";
 import { assertTransactionNetwork } from "../dingo/walletSession";
-import { assertSundaeNetwork } from "./protocol";
+import { assertSundaeV4Network } from "./protocol";
 import { Blaze, Core, type Wallet } from "@blaze-cardano/sdk";
 import { AssetAmount } from "@sundaeswap/asset";
 import {
@@ -35,12 +39,28 @@ const PREVIEW_V4_DEPLOYMENT = {
   poolPolicy: "b8a18e251b3e5078c04203f1a9af52408064c5d3a4256cfcfe3f67dd",
   basic: "4859acf5f46a50f383d16323a3c7eacf502ba732aa8874a7d3b7783e",
   fee: "d7d1c09deb8bc8e15baae7895e57e86ab6d0cb10e2faaa6d96cd691b",
+  constantProduct:
+    "e76652df7d21645b92f413c56c62f0ad8e67cdaabf015b0145084935",
   feeToken: "007e873372b3f5f3f8c6c70866acdf2644e7c9af64fa6aa4cff3ff094b417264",
   constantSum: "fa7f4860b25488fd63f2a7f5be4e8711520d288074b01286c9f14344",
   stableswap: "9db7ce54fb25f4390a89bb715a022fe79a86b9a043aa22c31c27380a",
 } as const;
 export const V4_DEPLOYMENT = DINGO_NETWORK.id === "mainnet"
-  ? MAINNET_SUNDAE_V4_DEPLOYMENT : PREVIEW_V4_DEPLOYMENT;
+  ? { constantProduct: "", ...MAINNET_SUNDAE_V4_DEPLOYMENT }
+  : DINGO_NETWORK.id === "musashi"
+    ? MUSASHI_SUNDAE_V4_DEPLOYMENT
+    : PREVIEW_V4_DEPLOYMENT;
+type V4Curve = "constantProduct" | "constantSum" | "stableswap";
+export function v4Curve(hash: string): V4Curve | undefined {
+  if (!hash) return undefined;
+  if (V4_DEPLOYMENT.constantProduct && hash === V4_DEPLOYMENT.constantProduct)
+    return "constantProduct";
+  if (V4_DEPLOYMENT.constantSum && hash === V4_DEPLOYMENT.constantSum)
+    return "constantSum";
+  if (V4_DEPLOYMENT.stableswap && hash === V4_DEPLOYMENT.stableswap)
+    return "stableswap";
+  return undefined;
+}
 const PREVIEW_REFERENCES = [
   [
     "order.spend",
@@ -59,7 +79,10 @@ const PREVIEW_REFERENCES = [
   ],
 ] as const;
 const REFERENCES = DINGO_NETWORK.id === "mainnet"
-  ? MAINNET_SUNDAE_V4_REFERENCES : PREVIEW_REFERENCES;
+  ? MAINNET_SUNDAE_V4_REFERENCES
+  : DINGO_NETWORK.id === "musashi"
+    ? MUSASHI_SUNDAE_V4_REFERENCES
+    : PREVIEW_REFERENCES;
 interface Output {
   address: string;
   tx_hash: string;
@@ -102,6 +125,31 @@ function plutus(cbor: string) {
   if (!/^(?:[0-9a-f]{2})+$/i.test(cbor) || cbor.length > 131072)
     throw new Error("Invalid V4 datum CBOR.");
   return Core.PlutusData.fromCbor(Core.HexBlob(cbor));
+}
+function chainTransaction(cbor: string) {
+  const reader = new Core.CborReader(Core.HexBlob(cbor));
+  const length = reader.readStartArray();
+  if (length !== 4) return Core.Transaction.fromCbor(Core.TxCBOR(cbor));
+  const items = Array.from({ length }, () => reader.readEncodedValue());
+  reader.readEndArray();
+  if (reader.getBytesRemaining())
+    throw new Error("Trailing V4 transaction data.");
+  const state = (item: Uint8Array) =>
+    new Core.CborReader(Core.HexBlob.fromBytes(item)).peekState();
+  if (state(items[2]) === Core.CborReaderState.Boolean)
+    return Core.Transaction.fromCbor(Core.TxCBOR(cbor));
+  if (state(items[3]) !== Core.CborReaderState.Boolean)
+    throw new Error("Invalid V4 transaction validity encoding.");
+  const validity = new Core.CborReader(Core.HexBlob.fromBytes(items[3]));
+  validity.readBoolean();
+  if (validity.peekState() !== Core.CborReaderState.Finished)
+    throw new Error("Invalid V4 transaction validity encoding.");
+  const canonical = new Core.CborWriter().writeStartArray(4);
+  canonical.writeEncodedValue(items[0]);
+  canonical.writeEncodedValue(items[1]);
+  canonical.writeEncodedValue(items[3]);
+  canonical.writeEncodedValue(items[2]);
+  return Core.Transaction.fromCbor(Core.TxCBOR(canonical.encodeAsHex()));
 }
 async function addressOutputs(hash: string, signal?: AbortSignal) {
   const response = await getDingoProvider().queryClient.inner.searchUtxos(
@@ -226,6 +274,7 @@ function decodePool(output: Output): V4Pool | undefined {
       return [bytes(pair[0]), bytes(pair[1])] as const;
     }),
   );
+  const curve = v4Curve(curveHash);
   return {
     ident,
     output,
@@ -233,9 +282,11 @@ function decodePool(output: Output): V4Pool | undefined {
     reserves: balances.map((b) => b.quantity),
     curveHash,
     curveLabel:
-      curveHash === V4_DEPLOYMENT.constantSum
+      curve === "constantProduct"
+        ? "Constant product"
+        : curve === "constantSum"
         ? "Constant sum"
-        : curveHash === V4_DEPLOYMENT.stableswap
+        : curve === "stableswap"
           ? "Stableswap"
           : "Unidentified module",
     configHashes,
@@ -267,7 +318,7 @@ function updatedStableConfigs(tx: Core.Transaction): Core.PlutusData[] {
     const credential = address.asReward()?.getPaymentCredential();
     return (
       credential?.type === Core.CredentialType.ScriptHash &&
-      credential.hash === V4_DEPLOYMENT.stableswap
+      v4Curve(credential.hash) === "stableswap"
     );
   });
   if (withdrawalIndex < 0) return [];
@@ -382,7 +433,7 @@ function committedConfig(
     const datum = output.datum()?.asInlineData();
     if (datum) walk(datum, 0);
   }
-  if (!found && curveHash === V4_DEPLOYMENT.stableswap) {
+  if (!found && v4Curve(curveHash) === "stableswap") {
     found = updatedStableConfigs(tx).find(
       (candidate) =>
         Core.blake2b_256(Core.HexBlob(candidate.toCbor())).toString() === hash,
@@ -400,9 +451,11 @@ export async function loadV4Pool(
 ): Promise<IPoolData> {
   if (pool.assets.length !== 2)
     throw new Error("This market view supports two-asset V4 pools.");
-  const sum = pool.curveHash === V4_DEPLOYMENT.constantSum,
-    stable = pool.curveHash === V4_DEPLOYMENT.stableswap;
-  if (!sum && !stable)
+  const curve = v4Curve(pool.curveHash),
+    product = curve === "constantProduct",
+    sum = curve === "constantSum",
+    stable = curve === "stableswap";
+  if (!product && !sum && !stable)
     throw new Error(
       "This pool's curve module has not been identified for local quoting.",
     );
@@ -412,7 +465,7 @@ export async function loadV4Pool(
   );
   if (!/^(?:[0-9a-f]{2})+$/i.test(result.cbor) || result.cbor.length > 262144)
     throw new Error("Invalid V4 pool transaction CBOR.");
-  const tx = Core.Transaction.fromCbor(Core.TxCBOR(result.cbor));
+  const tx = chainTransaction(result.cbor);
   if (String(tx.getId()) !== pool.output.tx_hash)
     throw new Error("Dingo returned a different V4 pool transaction.");
   return poolDataFromTransaction(pool, tx);
@@ -421,8 +474,10 @@ function poolDataFromTransaction(
   pool: V4Pool,
   tx: Core.Transaction,
 ): IPoolData {
-  const sum = pool.curveHash === V4_DEPLOYMENT.constantSum,
-    stable = pool.curveHash === V4_DEPLOYMENT.stableswap;
+  const curve = v4Curve(pool.curveHash),
+    product = curve === "constantProduct",
+    sum = curve === "constantSum",
+    stable = curve === "stableswap";
   const config = fields(
     committedConfig(
       tx,
@@ -430,15 +485,22 @@ function poolDataFromTransaction(
       pool.curveHash,
     ),
   );
-  if ((config.length !== 4 && sum) || (config.length !== 6 && stable))
+  if (
+    (config.length !== 1 && product) ||
+    (config.length !== 4 && sum) ||
+    (config.length !== 6 && stable)
+  )
     throw new Error("Unsupported V4 curve configuration layout.");
-  const fee = fields(config[1], 2),
+  const fee = fields(config[product ? 0 : 1], 2),
     num = integer(fee[0]),
     den = integer(fee[1]);
   if (!den || num >= den || den > BigInt(Number.MAX_SAFE_INTEGER))
     throw new Error("Invalid V4 curve fee.");
-  const coefficients = list(config[sum ? 0 : 2]).map(integer);
-  if (coefficients.length !== 2 || coefficients.some((n) => n <= 0n))
+  const coefficients = product ? [] : list(config[sum ? 0 : 2]).map(integer);
+  if (
+    !product &&
+    (coefficients.length !== 2 || coefficients.some((n) => n <= 0n))
+  )
     throw new Error("Invalid V4 curve asset coefficients.");
   return {
     ident: pool.ident,
@@ -455,8 +517,14 @@ function poolDataFromTransaction(
       bReserve: pool.reserves[1],
       lpTotal: pool.lp,
     },
-    curve: sum ? EPoolCurve.ConstantSum : EPoolCurve.V4Stableswap,
-    ...(sum
+    curve: product
+      ? EPoolCurve.ConstantProduct
+      : sum
+        ? EPoolCurve.ConstantSum
+        : EPoolCurve.V4Stableswap,
+    ...(product
+      ? {}
+      : sum
       ? { prices: coefficients as [bigint, bigint] }
       : {
           rates: coefficients as [bigint, bigint],
@@ -543,10 +611,10 @@ export async function loadV4Settings(
     configToken: candidates[0].values.token,
   };
 }
-class V4QueryProvider extends DingoSundaeQueryProvider {
+export class V4QueryProvider extends DingoSundaeQueryProvider {
   private deployment: ISundaeProtocolParamsFull;
   constructor(provider: DingoProvider, deployment: ISundaeProtocolParamsFull) {
-    super(provider);
+    super(provider, EContractVersion.V4);
     this.deployment = deployment;
   }
   override async getProtocolParamsWithScripts(
@@ -575,7 +643,7 @@ export async function buildV4Swap(
   budget: bigint,
   assertConnection: () => void,
 ) {
-  assertSundaeNetwork();
+  assertSundaeV4Network();
   assertConnection();
   if ((offeredIndex !== 0 && offeredIndex !== 1) || amount <= 0n || budget < 0n)
     throw new Error("Invalid V4 offered amount or fee cap.");
@@ -775,7 +843,7 @@ export async function readWeeklyV4Prices(pool: V4Pool, signal?: AbortSignal) {
           result.cbor.length > 262144
         )
           throw new Error("Invalid historical V4 transaction.");
-        const tx = Core.Transaction.fromCbor(Core.TxCBOR(result.cbor));
+        const tx = chainTransaction(result.cbor);
         if (String(tx.getId()) !== hash)
           throw new Error(
             "Dingo returned a different V4 historical transaction.",

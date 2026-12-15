@@ -11,6 +11,7 @@ import {
   loadV4Pool,
   loadV4Settings,
   readWeeklyV4Prices,
+  v4Curve,
   v4ReferencePrice,
   V4_DEPLOYMENT,
 } from "../../lib/sundae/v4";
@@ -98,7 +99,9 @@ export default function WalletSwap() {
   const [params, setParams] = useSearchParams();
   type Venue = "Minswap" | "WingRiders" | "V3" | "V4";
   const venue = params.get("venue");
-  const version: Venue = venue === "wingriders" && DINGO_NETWORK.id === "mainnet"
+  const version: Venue = DINGO_NETWORK.id === "musashi"
+    ? "V4"
+    : venue === "wingriders" && DINGO_NETWORK.id === "mainnet"
     ? "WingRiders" : venue === "sundae-v3" ? "V3"
     : venue === "sundae" || DINGO_NETWORK.id !== "mainnet" ? "V4" : "Minswap";
   function setVersion(value: Venue) {
@@ -109,7 +112,12 @@ export default function WalletSwap() {
     });
   }
   const [busy, setBusy] = useState(false);
-  if (DINGO_NETWORK.id !== "preview" && DINGO_NETWORK.id !== "preprod" && DINGO_NETWORK.id !== "mainnet")
+  if (
+    DINGO_NETWORK.id !== "preview" &&
+    DINGO_NETWORK.id !== "preprod" &&
+    DINGO_NETWORK.id !== "mainnet" &&
+    DINGO_NETWORK.id !== "musashi"
+  )
     return (
       <section className="market-hero">
         <div>
@@ -135,7 +143,11 @@ export default function WalletSwap() {
     <>
       <nav className="swap-version-nav" aria-label="Swap venue">
         <div className="swap-version-switch">
-          {(DINGO_NETWORK.id === "mainnet" ? (["Minswap", "WingRiders", "V3", "V4"] as const) : (["V3", "V4"] as const)).map((v) => (
+          {(DINGO_NETWORK.id === "mainnet"
+            ? (["Minswap", "WingRiders", "V3", "V4"] as const)
+            : DINGO_NETWORK.id === "musashi"
+              ? (["V4"] as const)
+              : (["V3", "V4"] as const)).map((v) => (
             <button
               key={v}
               type="button"
@@ -972,8 +984,7 @@ function V4Swap({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const supported = pools.filter(
     (p) =>
       p.assets.length === 2 &&
-      (p.curveHash === V4_DEPLOYMENT.constantSum ||
-        p.curveHash === V4_DEPLOYMENT.stableswap),
+      v4Curve(p.curveHash) !== undefined,
   );
   const snapshot = supported.find((p) => p.ident === selected) ?? supported[0];
   const details = useQuery({

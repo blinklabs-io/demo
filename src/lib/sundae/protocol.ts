@@ -163,3 +163,14 @@ export function assertSundaeNetwork() {
   if (DINGO_NETWORK.id !== "preview" && DINGO_NETWORK.id !== "mainnet")
     throw new Error("This SundaeSwap deployment is configured for Preview or Mainnet. Switch networks before building an order.");
 }
+
+export function assertSundaeV4Network() {
+  if (
+    DINGO_NETWORK.id !== "preview" &&
+    DINGO_NETWORK.id !== "mainnet" &&
+    DINGO_NETWORK.id !== "musashi"
+  )
+    throw new Error(
+      "This SundaeSwap V4 deployment is configured for Preview, Mainnet or Musashi. Switch networks before building an order.",
+    );
+}
