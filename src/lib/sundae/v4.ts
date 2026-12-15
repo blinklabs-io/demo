@@ -50,6 +50,17 @@ export const V4_DEPLOYMENT = DINGO_NETWORK.id === "mainnet"
   : DINGO_NETWORK.id === "musashi"
     ? MUSASHI_SUNDAE_V4_DEPLOYMENT
     : PREVIEW_V4_DEPLOYMENT;
+type V4Curve = "constantProduct" | "constantSum" | "stableswap";
+export function v4Curve(hash: string): V4Curve | undefined {
+  if (!hash) return undefined;
+  if (V4_DEPLOYMENT.constantProduct && hash === V4_DEPLOYMENT.constantProduct)
+    return "constantProduct";
+  if (V4_DEPLOYMENT.constantSum && hash === V4_DEPLOYMENT.constantSum)
+    return "constantSum";
+  if (V4_DEPLOYMENT.stableswap && hash === V4_DEPLOYMENT.stableswap)
+    return "stableswap";
+  return undefined;
+}
 const PREVIEW_REFERENCES = [
   [
     "order.spend",
@@ -263,6 +274,7 @@ function decodePool(output: Output): V4Pool | undefined {
       return [bytes(pair[0]), bytes(pair[1])] as const;
     }),
   );
+  const curve = v4Curve(curveHash);
   return {
     ident,
     output,
@@ -270,11 +282,11 @@ function decodePool(output: Output): V4Pool | undefined {
     reserves: balances.map((b) => b.quantity),
     curveHash,
     curveLabel:
-      curveHash === V4_DEPLOYMENT.constantProduct
+      curve === "constantProduct"
         ? "Constant product"
-        : curveHash === V4_DEPLOYMENT.constantSum
+        : curve === "constantSum"
         ? "Constant sum"
-        : curveHash === V4_DEPLOYMENT.stableswap
+        : curve === "stableswap"
           ? "Stableswap"
           : "Unidentified module",
     configHashes,
@@ -306,7 +318,7 @@ function updatedStableConfigs(tx: Core.Transaction): Core.PlutusData[] {
     const credential = address.asReward()?.getPaymentCredential();
     return (
       credential?.type === Core.CredentialType.ScriptHash &&
-      credential.hash === V4_DEPLOYMENT.stableswap
+      v4Curve(credential.hash) === "stableswap"
     );
   });
   if (withdrawalIndex < 0) return [];
@@ -421,7 +433,7 @@ function committedConfig(
     const datum = output.datum()?.asInlineData();
     if (datum) walk(datum, 0);
   }
-  if (!found && curveHash === V4_DEPLOYMENT.stableswap) {
+  if (!found && v4Curve(curveHash) === "stableswap") {
     found = updatedStableConfigs(tx).find(
       (candidate) =>
         Core.blake2b_256(Core.HexBlob(candidate.toCbor())).toString() === hash,
@@ -439,9 +451,10 @@ export async function loadV4Pool(
 ): Promise<IPoolData> {
   if (pool.assets.length !== 2)
     throw new Error("This market view supports two-asset V4 pools.");
-  const product = pool.curveHash === V4_DEPLOYMENT.constantProduct,
-    sum = pool.curveHash === V4_DEPLOYMENT.constantSum,
-    stable = pool.curveHash === V4_DEPLOYMENT.stableswap;
+  const curve = v4Curve(pool.curveHash),
+    product = curve === "constantProduct",
+    sum = curve === "constantSum",
+    stable = curve === "stableswap";
   if (!product && !sum && !stable)
     throw new Error(
       "This pool's curve module has not been identified for local quoting.",
@@ -461,9 +474,10 @@ function poolDataFromTransaction(
   pool: V4Pool,
   tx: Core.Transaction,
 ): IPoolData {
-  const product = pool.curveHash === V4_DEPLOYMENT.constantProduct,
-    sum = pool.curveHash === V4_DEPLOYMENT.constantSum,
-    stable = pool.curveHash === V4_DEPLOYMENT.stableswap;
+  const curve = v4Curve(pool.curveHash),
+    product = curve === "constantProduct",
+    sum = curve === "constantSum",
+    stable = curve === "stableswap";
   const config = fields(
     committedConfig(
       tx,
@@ -597,10 +611,10 @@ export async function loadV4Settings(
     configToken: candidates[0].values.token,
   };
 }
-class V4QueryProvider extends DingoSundaeQueryProvider {
+export class V4QueryProvider extends DingoSundaeQueryProvider {
   private deployment: ISundaeProtocolParamsFull;
   constructor(provider: DingoProvider, deployment: ISundaeProtocolParamsFull) {
-    super(provider);
+    super(provider, EContractVersion.V4);
     this.deployment = deployment;
   }
   override async getProtocolParamsWithScripts(

@@ -35,3 +35,19 @@ it("uses the custom network identity and refuses submission through a different 
   );
   expect(submit).not.toHaveBeenCalled();
 });
+
+it("submits canonical Blaze transaction CBOR on Musashi", async () => {
+  const { DingoProvider } = await import("./DingoProvider");
+  const provider = new DingoProvider();
+  vi.spyOn(provider.queryClient, "readGenesis").mockResolvedValue({
+    networkMagic: 164,
+  } as Awaited<ReturnType<typeof provider.queryClient.readGenesis>>);
+  const tx = Core.Transaction.fromCbor(
+    Core.TxCBOR("84a3008001800200a0f5f6"),
+  );
+  const submit = vi.spyOn(provider.submitClient, "submitTx").mockResolvedValue(
+    Core.fromHex(String(tx.getId())),
+  );
+  await expect(provider.postTransactionToChain(tx)).resolves.toBe(tx.getId());
+  expect(Core.HexBlob.fromBytes(submit.mock.calls[0][0])).toBe(tx.toCbor());
+});

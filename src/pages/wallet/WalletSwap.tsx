@@ -11,6 +11,7 @@ import {
   loadV4Pool,
   loadV4Settings,
   readWeeklyV4Prices,
+  v4Curve,
   v4ReferencePrice,
   V4_DEPLOYMENT,
 } from "../../lib/sundae/v4";
@@ -983,9 +984,7 @@ function V4Swap({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const supported = pools.filter(
     (p) =>
       p.assets.length === 2 &&
-      (p.curveHash === V4_DEPLOYMENT.constantProduct ||
-        p.curveHash === V4_DEPLOYMENT.constantSum ||
-        p.curveHash === V4_DEPLOYMENT.stableswap),
+      v4Curve(p.curveHash) !== undefined,
   );
   const snapshot = supported.find((p) => p.ident === selected) ?? supported[0];
   const details = useQuery({

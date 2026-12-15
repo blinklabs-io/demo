@@ -548,10 +548,10 @@ are checked again around signing. No protocol API is used.
 
 Discover offers native SundaeSwap V3/V4 swaps through Dingo and also links to the official [SundaeSwap](https://app.sundae.fi/) and
 [Liqwid](https://app.liqwid.finance/) mainnet applications. Those links open the
-protocol’s own workspace. Musashi V4 uses the deployment published by the
-official [Musashi SundaeSwap app](https://app.musashi.sundae.fi/). Deployment
-identifiers follow the canonical
+protocol’s own workspace. Minswap deployment identifiers follow the canonical
 [Minswap SDK](https://github.com/minswap/sdk/blob/main/src/types/constants.ts).
+Musashi V4 uses the deployment published by the official
+[Musashi SundaeSwap app](https://app.musashi.sundae.fi/).
 
 ## WingRiders Rapid mainnet swaps
 
@@ -777,7 +777,9 @@ REST, UTxO RPC, and Mesh endpoints. Override them with
 `VITE_DINGO_MUSASHI_BLOCKFROST_URL`, `VITE_DINGO_MUSASHI_UTXORPC_URL`, and
 `VITE_DINGO_MUSASHI_MESH_URL`. Preview and Preprod overrides are not reused.
 Switching networks disconnects the wallet and removes entity-specific context.
-Swap integrations retain their Preview or Preprod contract boundaries.
+Swap integrations retain their deployed contract boundaries: Minswap and
+WingRiders are Mainnet-only, SundaeSwap V3 supports Preview and Mainnet, and V4
+additionally supports Musashi.
 
 The Leios view samples the latest twelve indexed ranking blocks. It decodes
 native Dijkstra headers and bodies, verifies their header hashes and indexed
