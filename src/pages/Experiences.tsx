@@ -18,6 +18,7 @@ import { useMempoolStore } from "../stores/mempoolStore";
 import { BlockActivityStrip } from "../components/chain/BlockActivityStrip";
 import { BlockMosaic } from "../components/chain/BlockMosaic";
 import { LeiosPulse } from "../components/explorer/LeiosPulse";
+import { LeiosTransactions } from "../components/explorer/LeiosTransactions";
 
 const ChainScene = lazy(() => import("../components/chain/ChainScene"));
 const defiDestination = DINGO_NETWORK.id === "mainnet"
@@ -251,7 +252,7 @@ export default function Experiences() {
         </header>
         <p>
           {DINGO_NETWORK.id === "musashi"
-            ? "Pick a Praos block to see its ranking-body transactions sized by bytes. Endorser-block activity is shown above."
+            ? "Pick a Praos block to inspect its ranking body or certified endorser-block transactions. EB announcements and certificates are shown above."
             : "Pick a block to see its transactions sized by bytes. Select a tile to open that transaction."}
         </p>
         {recent.data && (
@@ -266,7 +267,9 @@ export default function Experiences() {
             Recent activity refresh unavailable. Showing the selected block.
           </p>
         )}
-        {shownBlock ? (
+        {shownBlock ? DINGO_NETWORK.id === "musashi" ? (
+          <LeiosTransactions block={shownBlock} embedded />
+        ) : (
           <BlockMosaic hash={shownBlock.hash} total={shownBlock.tx_count} />
         ) : (
           <div className="experience-unavailable">

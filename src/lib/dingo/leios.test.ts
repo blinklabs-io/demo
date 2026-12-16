@@ -43,7 +43,11 @@ function fixture({
   return {
     bytes: Core.fromHex(cbor),
     expected: {
-      hash: String(Core.blake2b_256(Core.HexBlob(header))),
+      hash: String(
+        Core.blake2b_256(
+          Core.HexBlob(extension ? body + "00".repeat(448) : header),
+        ),
+      ),
       height: 10,
       slot: 20,
     },
@@ -95,6 +99,9 @@ it("verifies native header identity and indexed position", () => {
   expect(() =>
     decodeLeiosBlock(bytes, { ...expected, hash: "ff".repeat(32) }),
   ).toThrow(/does not match/);
+  const mutated = bytes.slice();
+  mutated[20] ^= 1;
+  expect(() => decodeLeiosBlock(mutated, expected)).toThrow(/does not match/);
   expect(() => decodeLeiosBlock(bytes, { ...expected, slot: 21 })).toThrow(
     /height or slot/,
   );

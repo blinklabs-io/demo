@@ -43,7 +43,7 @@ export function blockBytesQuery(hash: string, slot: number) {
         bytesToHex(block.parsedBlock.header?.hash ?? new Uint8Array()) !== hash
       )
         throw new Error("Returned block does not match the requested hash");
-      return unwrapNativeBlock(block.nativeBytes, hash);
+      return unwrapNativeBlock(block.nativeBytes);
     },
   });
 }

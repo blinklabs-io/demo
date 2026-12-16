@@ -16,6 +16,9 @@ vi.mock("../components/chain/BlockMosaic", () => ({
 vi.mock("../components/explorer/LeiosPulse", () => ({
   LeiosPulse: () => null,
 }));
+vi.mock("../components/explorer/LeiosTransactions", () => ({
+  LeiosTransactions: () => null,
+}));
 vi.mock("../lib/dingo/nodeHealth", () => ({
   useNodeHealth: () => ({ data: undefined, error: null, refetch: vi.fn() }),
 }));

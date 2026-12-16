@@ -14,12 +14,12 @@ import { Link } from "../NetworkLink";
 import { Metric } from "./Visuals";
 import "./leios.css";
 
-export function LeiosTransactions({ block }: { block: BlockSummary }) {
+export function LeiosTransactions({ block, embedded = false }: { block: BlockSummary; embedded?: boolean }) {
   if (DINGO_NETWORK.id !== "musashi") return null;
-  return <Transactions key={block.hash} block={block} />;
+  return <Transactions key={block.hash} block={block} embedded={embedded} />;
 }
 
-function Transactions({ block }: { block: BlockSummary }) {
+function Transactions({ block, embedded }: { block: BlockSummary; embedded: boolean }) {
   const [readingAll, setReadingAll] = useState(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -69,6 +69,23 @@ function Transactions({ block }: { block: BlockSummary }) {
       }
     } finally { if (mounted.current) setReadingAll(false); }
   }
+  const transactionList = <>
+    <ol className="activity-list leios-transaction-list">
+      {records.map((record, index) => <li key={`${index}:${record.hash}`}>
+        <span className="status-badge">{certified ? "EB TX" : "RB TX"}</span>
+        <HashLink kind="tx" id={record.hash} />
+        <span>{record.bytes.toLocaleString()} bytes</span>
+        <span>{formatNativeCoin(record.fee)} fee</span>
+        {!record.valid && <span className="status-badge">Failed scripts</span>}
+      </li>)}
+    </ol>
+    {transactions.hasNextPage && <div className="market-actions">
+      <button type="button" disabled={transactions.isFetching || readingAll} onClick={() => void transactions.fetchNextPage()}>Load next {LEIOS_TRANSACTION_PAGE_SIZE} transactions</button>
+      <button type="button" disabled={transactions.isFetching || readingAll} onClick={() => void readAll()}>{readingAll ? "Reading all transaction sizes…" : "Read all transaction sizes"}</button>
+    </div>}
+    {!transactions.hasNextPage && !transactions.isPending && !transactions.error && loaded !== block.tx_count && <p role="alert">The transaction page does not match the indexed count. Loaded sizes are partial.</p>}
+    {errors.length > 0 && <details><summary>{errors.length} transactions could not be decoded; byte totals are partial.</summary>{errors.map((error, index) => <p key={index}>{error.hash ? <HashLink kind="tx" id={error.hash} /> : "Unidentified transaction"} {error.message}</p>)}</details>}
+  </>;
   return (
     <section className="leios-panel" aria-label="Leios block transactions">
       <header className="leios-heading">
@@ -98,21 +115,12 @@ function Transactions({ block }: { block: BlockSummary }) {
         {transactions.isFetching && <p role="status">Reading transaction sizes…</p>}
         {transactions.error && <p role="alert">{transactions.error.message} <button type="button" onClick={() => void (transactions.hasNextPage ? transactions.fetchNextPage() : transactions.refetch())}>Retry transactions</button></p>}
         {block.tx_count === 0 && <p>No transactions in this block.</p>}
-        <ol className="activity-list leios-transaction-list">
-          {records.map((record, index) => <li key={`${index}:${record.hash}`}>
-            <span className="status-badge">{certified ? "EB TX" : "RB TX"}</span>
-            <HashLink kind="tx" id={record.hash} />
-            <span>{record.bytes.toLocaleString()} bytes</span>
-            <span>{formatNativeCoin(record.fee)} fee</span>
-            {!record.valid && <span className="status-badge">Failed scripts</span>}
-          </li>)}
-        </ol>
-        {transactions.hasNextPage && <div className="market-actions">
-          <button type="button" disabled={transactions.isFetching || readingAll} onClick={() => void transactions.fetchNextPage()}>Load next {LEIOS_TRANSACTION_PAGE_SIZE} transactions</button>
-          <button type="button" disabled={transactions.isFetching || readingAll} onClick={() => void readAll()}>{readingAll ? "Reading all transaction sizes…" : "Read all transaction sizes"}</button>
-        </div>}
-        {!transactions.hasNextPage && !transactions.isPending && !transactions.error && loaded !== block.tx_count && <p role="alert">The transaction page does not match the indexed count. Loaded sizes are partial.</p>}
-        {errors.length > 0 && <details><summary>{errors.length} transactions could not be decoded; byte totals are partial.</summary>{errors.map((error, index) => <p key={index}>{error.hash ? <HashLink kind="tx" id={error.hash} /> : "Unidentified transaction"} {error.message}</p>)}</details>}
+        {block.tx_count > 0 && (embedded
+          ? <details className="technical-details">
+              <summary>{certified ? "Certified EB" : "Ranking-body"} transaction list ({block.tx_count.toLocaleString()})</summary>
+              {transactionList}
+            </details>
+          : transactionList)}
       </>}
     </section>
   );
