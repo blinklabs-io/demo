@@ -23,7 +23,7 @@ function Observation({ row }: { row: LeiosObservation }) {
       <header>
         <div>
           <h3>
-            Ranking block #{row.height.toLocaleString()}
+            Praos block #{row.height.toLocaleString()}
             {row.certified
               ? ": carries a certificate"
               : row.announcement
@@ -35,11 +35,11 @@ function Observation({ row }: { row: LeiosObservation }) {
       </header>
       <dl className="leios-facts">
         <div>
-          <dt>Ranking-block bytes</dt>
+          <dt>Praos-block bytes</dt>
           <dd>{row.nativeBytes.toLocaleString()}</dd>
         </div>
         <div>
-          <dt>Transactions in this ranking body</dt>
+          <dt>Transactions in this Praos body</dt>
           <dd>{row.rankingTransactions.toLocaleString()}</dd>
         </div>
         <div>
@@ -77,7 +77,7 @@ function Observation({ row }: { row: LeiosObservation }) {
   );
 }
 
-export function LeiosPulse() {
+export function LeiosPulse({ embedded = false }: { embedded?: boolean }) {
   if (DINGO_NETWORK.id !== "musashi")
     return (
       <section className="leios-panel">
@@ -89,10 +89,10 @@ export function LeiosPulse() {
         <Link to="/explorer/leios?network=musashi">Switch to Musashi</Link>
       </section>
     );
-  return <MusashiPulse />;
+  return <MusashiPulse embedded={embedded} />;
 }
 
-function MusashiPulse() {
+function MusashiPulse({ embedded }: { embedded: boolean }) {
   const [active, setActive] = useState("");
   const genesis = useQuery({
     queryKey: ["dingo", "genesis"],
@@ -138,9 +138,11 @@ function MusashiPulse() {
     <section className="leios-panel" aria-label="Leios activity">
       <header className="leios-heading">
         <div>
-          <h1>Leios on Musashi</h1>
+          {embedded
+            ? <h2>Praos and endorser blocks</h2>
+            : <h1>Leios on Musashi</h1>}
           <p>
-            {recent.isError ? "Saved sample." : "Live observations."} Follow the ranking chain as it announces endorser blocks and carries
+            {recent.isError ? "Saved sample." : "Live observations."} Follow Praos ranking blocks as they announce endorser blocks and carry
             certificates.
           </p>
         </div>
@@ -161,11 +163,11 @@ function MusashiPulse() {
       <div className="leios-metrics">
         <div>
           <strong>{rows.length}</strong>
-          <span>Decoded ranking blocks</span>
+          <span>Praos blocks decoded</span>
         </div>
         <div>
           <strong>{totals.announcements}</strong>
-          <span>Announcements</span>
+          <span>Endorser blocks announced</span>
         </div>
         <div>
           <strong>{totals.certificates}</strong>
@@ -186,7 +188,7 @@ function MusashiPulse() {
           <div
             className="leios-timeline"
             role="group"
-            aria-label="Ranking-block timeline"
+            aria-label="Praos ranking-block timeline"
           >
             {[...rows].reverse().map((row) => (
               <button
@@ -236,10 +238,14 @@ function MusashiPulse() {
         announcement on the same card. Signatures are displayed as node-supplied
         chain data.
       </p>
-      <BuildThis recipe="leios" />
+      {!embedded && <BuildThis recipe="leios" />}
       <div className="leios-links">
-        <Link to="/explorer">Explore the ranking chain</Link>
-        <Link to="/api">Inspect the APIs</Link>
+        {embedded
+          ? <Link to="/explorer/leios">Open the full Leios activity view</Link>
+          : <>
+              <Link to="/explorer">Explore the ranking chain</Link>
+              <Link to="/api">Inspect the APIs</Link>
+            </>}
       </div>
     </section>
   );

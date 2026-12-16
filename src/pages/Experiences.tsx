@@ -17,8 +17,19 @@ import { useNodeHealth } from "../lib/dingo/nodeHealth";
 import { useMempoolStore } from "../stores/mempoolStore";
 import { BlockActivityStrip } from "../components/chain/BlockActivityStrip";
 import { BlockMosaic } from "../components/chain/BlockMosaic";
+import { LeiosPulse } from "../components/explorer/LeiosPulse";
 
 const ChainScene = lazy(() => import("../components/chain/ChainScene"));
+const defiDestination = DINGO_NETWORK.id === "mainnet"
+  ? "/wallet/markets/liquidity"
+  : DINGO_NETWORK.id === "musashi"
+    ? "/wallet/swap"
+    : "/wallet/markets/liquidity?network=preprod";
+const defiNetwork = DINGO_NETWORK.id === "mainnet"
+  ? "Mainnet"
+  : DINGO_NETWORK.id === "musashi"
+    ? "Musashi"
+    : "Preprod";
 
 function creationExperience(
   id: CreationToolId,
@@ -78,13 +89,19 @@ const experiences = [
   },
   creationExperience("mint", "CIP-25 · Native assets"),
   {
-    to: DINGO_NETWORK.id === "mainnet" ? "/wallet/markets/liquidity" : "/wallet/markets/liquidity?network=preprod",
+    to: defiDestination,
     title: "DeFi markets",
     category: "Use",
     description: DINGO_NETWORK.id === "mainnet"
       ? "Swap Cardano assets, manage liquidity positions and follow Minswap orders through Dingo."
-      : "Explore lending, covered options, liquidity positions and direct on-chain markets through Dingo.",
-    tag: DINGO_NETWORK.id === "mainnet" ? "Minswap · Mainnet" : "DeFi Kernel + Minswap · Preprod",
+      : DINGO_NETWORK.id === "musashi"
+        ? "Swap Cardano assets through the deployed SundaeSwap V4 market on Musashi."
+        : "Explore lending, covered options, liquidity positions and direct on-chain markets through Dingo.",
+    tag: DINGO_NETWORK.id === "mainnet"
+      ? "Minswap · Mainnet"
+      : DINGO_NETWORK.id === "musashi"
+        ? "SundaeSwap V4 · Musashi"
+        : "DeFi Kernel + Minswap · Preprod",
     art: "markets" as ToolFormKind,
   },
   {
@@ -151,9 +168,9 @@ export default function Experiences() {
           <div className="experience-actions">
             <Link
               className="experience-primary"
-              to={DINGO_NETWORK.id === "prime-testnet" ? "/wallet/bridge" : DINGO_NETWORK.id === "mainnet" ? "/wallet/markets/liquidity" : "/wallet/markets/liquidity?network=preprod"}
+              to={DINGO_NETWORK.id === "prime-testnet" ? "/wallet/bridge" : defiDestination}
             >
-              {DINGO_NETWORK.id === "prime-testnet" ? "Bridge AP3X" : `Explore ${DINGO_NETWORK.id === "mainnet" ? "Mainnet" : "Preprod"} DeFi`}
+              {DINGO_NETWORK.id === "prime-testnet" ? "Bridge AP3X" : `Explore ${defiNetwork} DeFi`}
             </Link>
             <a href="#live-block">Look inside a recent block</a>
           </div>
@@ -196,9 +213,14 @@ export default function Experiences() {
       </section>
       {DINGO_NETWORK.id === "mainnet" && <MainnetApps />}
       <ChainSnapshot />
+      {DINGO_NETWORK.id === "musashi" && <LeiosPulse embedded />}
       <section id="live-block" className="experience-live">
         <header className="experience-section-heading">
-          <h2>Recent blocks</h2>
+          <h2>
+            {DINGO_NETWORK.id === "musashi"
+              ? "Recent Praos blocks"
+              : "Recent blocks"}
+          </h2>
           {shownBlock && (
             <div className="experience-actions">
               {inspectedBlock &&
@@ -228,8 +250,9 @@ export default function Experiences() {
           )}
         </header>
         <p>
-          Pick a block to see its transactions sized by bytes. Select a tile to
-          open that transaction.
+          {DINGO_NETWORK.id === "musashi"
+            ? "Pick a Praos block to see its ranking-body transactions sized by bytes. Endorser-block activity is shown above."
+            : "Pick a block to see its transactions sized by bytes. Select a tile to open that transaction."}
         </p>
         {recent.data && (
           <BlockActivityStrip

@@ -1,5 +1,6 @@
 import { Core } from "@blaze-cardano/sdk";
 import type { BlockSummary } from "../explorer/recentBlocks";
+import { verifiedNativeHeaderHash } from "./nativeBlock";
 
 export interface LeiosObservation {
   hash: string;
@@ -34,7 +35,10 @@ export function decodeLeiosBlock(
   if (arity === 4 || arity === 5) return null;
   if (arity !== 2) throw new Error("Unsupported native block envelope.");
   const headerBytes = block.readEncodedValue();
-  if (Core.blake2b_256(Core.HexBlob.fromBytes(headerBytes)) !== expected.hash)
+  if (
+    verifiedNativeHeaderHash(bytes) !== expected.hash &&
+    Core.blake2b_256(Core.HexBlob.fromBytes(headerBytes)) !== expected.hash
+  )
     throw new Error(
       "Native header does not match the requested ranking block.",
     );
