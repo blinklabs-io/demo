@@ -117,3 +117,8 @@ it("invalidates the reviewed draft when configuration changes",async()=>{
  await render();const before=button("Review Dano CLMM swap").dataset.draftKey;
  await act(async()=>{client.setQueryData(["dingo","markets","dano","configuration"],{...config,utxo:{input:()=>({transactionId:()=>"66".repeat(32),index:()=>0n,toCbor:()=>"newconfiguration"})}});});await flush();expect(button("Review Dano CLMM swap").dataset.draftKey).not.toBe(before);
 });
+it("keeps review disabled when the selected pool uses ADA",async()=>{
+ await render();const ada={...pool,x:"lovelace"};
+ await act(async()=>client.setQueryData(["dingo","markets","dano","pools",""],{pools:[ada],errors:[],nextToken:""}));await flush();
+ const review=button("Review Dano CLMM swap");expect(review.disabled).toBe(true);await act(async()=>review.click());expect(prepareDanoSwap).not.toHaveBeenCalled();
+});
