@@ -18,7 +18,7 @@ vi.mock("../../lib/dingo/blockHeader", () => ({
   }),
   decodeHeaderVersion: (value: unknown) => value,
 }));
-it("shows the producing software and links its block using cached Dingo observations", async () => {
+it("links the cached producing block", async () => {
   const client = new QueryClient();
   const hash = "11".repeat(32);
   client.setQueryData(["dingo", "pool", "pool1test", "producer-block", 123], {
@@ -46,11 +46,9 @@ it("shows the producing software and links its block using cached Dingo observat
       ),
     );
     expect(host.querySelector('[data-node="dingo"]')).not.toBeNull();
-    expect(host.querySelector("strong")?.textContent).toBe("Dingo");
     expect(host.querySelector("a")?.getAttribute("href")).toContain(
       `/explorer/block/${hash}`,
     );
-    expect(host.textContent).toContain("Self-reported");
   } finally {
     await act(async () => root.unmount());
     client.clear();

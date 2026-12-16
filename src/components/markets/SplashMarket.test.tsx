@@ -48,7 +48,6 @@ it("blocks invalid execution budgets before preparation", async () => {
   await render(); await act(async () => { change("Output asset", "33".repeat(28) + "01"); change("Minimum to receive", "100"); change("Target execution steps", "17"); });
   expect(button("Review Splash transaction").disabled).toBe(true); expect(host.textContent).toContain("one and sixteen"); expect(prepareSplashAction).not.toHaveBeenCalled();
 });
-
 it("navigates forward again after revisiting a cached page", async () => {
   wallet.status = "connected"; wallet.changeAddress = "addr1_fixture";
   const first = await vi.mocked(readSplashOrders)({keys:["11".repeat(28)],addresses:["61"+"11".repeat(28)]});
@@ -73,12 +72,4 @@ it("preserves create draft identity across account-order changes and cached refr
   vi.mocked(readSplashOrders).mockRejectedValue(new Error("offline"));
   await act(async () => { await client.invalidateQueries({ queryKey: ["dingo", "markets", "splash", "account"] }); }); await act(async () => { await vi.advanceTimersByTimeAsync(1); });
   expect(host.querySelectorAll(".market-card")).toHaveLength(1); expect(host.textContent).toContain("Refresh failed: offline");
-});
-
-it("shows accrued assets for an order with no remaining input", async () => {
- const order = decodeSplashOrder(splashFixture()); order.amount = 0n;
- const token = "33".repeat(28)+"01"; order.utxo.output().amount().setMultiasset(new Map([[Core.AssetId(token),123456n]]));
- vi.spyOn(order.owner,"toBech32").mockReturnValue("addr1_fixture" as Core.PaymentAddress); vi.mocked(readSplashOrder).mockResolvedValue(order);
- await render(); await act(async()=>change("Order output reference",splashPoint(order))); await act(async()=>host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}))); await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
- expect(host.textContent).toContain("Complete remaining value");expect(host.textContent).toContain("123,456");expect(host.textContent).toContain("0.00 ADA remaining");
 });

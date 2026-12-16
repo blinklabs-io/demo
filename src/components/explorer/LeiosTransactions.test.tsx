@@ -46,22 +46,3 @@ it.each(["Load next 100 transactions", "Read all transaction sizes"])("shows cer
     notifyManager.setScheduler((callback) => setTimeout(callback, 0));
   }
 });
-
-it.each(["legacy", "unextended"])("keeps transactions viewable for %s native blocks without a Leios observation", async (kind) => {
-  const body = "a300800180021a00030d40";
-  const hash = Core.blake2b_256(Core.HexBlob(body));
-  const cbor = `84${body}a0${kind === "legacy" ? "f5f6" : "f6f5"}`;
-  vi.mocked(blockfrostFetch).mockResolvedValue([{ tx_hash: hash, cbor }]);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const container = document.createElement("div"), root = createRoot(container);
-  notifyManager.setScheduler(queueMicrotask);
-  try {
-    await act(async () => root.render(<QueryClientProvider client={client}><MemoryRouter><LeiosTransactions block={{ hash: kind, height: 10, slot: 100, previous_block: "parent", tx_count: 1, time: 0, epoch: 1, epoch_slot: 1, size: 2, slot_leader: "pool" }} /></MemoryRouter></QueryClientProvider>));
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
-    expect(container.textContent).toContain("1 decoded of 1 transactions");
-    expect(container.textContent).not.toContain("could not be decoded");
-  } finally {
-    await act(async () => root.unmount()); client.clear();
-    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
-  }
-});

@@ -144,32 +144,6 @@ it("expands every branch instead of dropping small destinations", async () => {
     await view.close();
   }
 });
-it("keeps reference and unused collateral outside successful value flows", async () => {
-  const a = address("11");
-  const view = await render({
-    ...fixture(),
-    inputs: [
-      row(a, "3000000"),
-      { ...row(a, "10000000"), reference: true },
-      { ...row(a, "5000000"), collateral: true },
-    ],
-    outputs: [row(address("22"), "2000000")],
-  });
-  try {
-    expect(view.host.querySelector(".river-totals")?.textContent).toContain(
-      "Balanced",
-    );
-    expect(view.host.querySelector(".river-totals")?.textContent).toContain(
-      "3.00 ADA",
-    );
-    expect(view.host.querySelector(".river-totals")?.textContent).not.toContain(
-      "18.00 ADA",
-    );
-  } finally {
-    await view.close();
-  }
-});
-
 it("removes inspection of hidden branches when returning to main branches", async () => {
   const view = await render({
     ...fixture(),

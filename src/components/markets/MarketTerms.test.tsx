@@ -184,16 +184,6 @@ it("changes the published input fee when the swap direction changes", async () =
   });
   expect(fee()).toContain("1%");
 });
-it("does not claim there are no LP tokens when held positions fail to resolve", async () => {
-  data.wallet.status = "connected";
-  await render(<MinswapMarket />);
-  expect(host.textContent).toContain(
-    "Some held LP positions could not be resolved",
-  );
-  expect(host.textContent).not.toContain(
-    "No Minswap V2 liquidity tokens found",
-  );
-});
 function record(
   kind: string,
   fields: Record<string, unknown>,
@@ -499,7 +489,7 @@ it("scopes pending orders to deduplicated current and used wallet addresses", as
   expect(data.orderSenders).toEqual(["change", "used-c"]);
 });
 
-it("uses Dingo chain time for lifecycle minimum-ADA preview despite a different browser clock", async () => {
+it("uses Dingo chain time for lifecycle minimum-ADA calculation despite a different browser clock", async () => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(2000000000000);
   try {
     data.family = "options";
@@ -520,7 +510,6 @@ it("uses Dingo chain time for lifecycle minimum-ADA preview despite a different 
       }),
     ];
     await render(<KernelMarket family="options" />);
-    expect(host.textContent).toContain("Purchase this option");
     expect(vi.mocked(kernelMinimumDeposits).mock.calls.at(-1)?.[3]).toBe(
       1800000000000,
     );

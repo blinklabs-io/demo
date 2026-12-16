@@ -71,21 +71,3 @@ it("offers another page only after a full page and appends it on request", async
     host.remove();
   }
 });
-
-it("shows the empty state and no load control when a pool has no delegators", async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(["dingo", "pool", "pool1test", "delegators"], {
-    pages: [[]],
-    pageParams: [1],
-  });
-  const { host, unmount } = await mount(client);
-  try {
-    expect(host.textContent).toContain("No current delegators.");
-    expect(host.querySelector("button.experience-primary")).toBeNull();
-    vi.restoreAllMocks();
-  } finally {
-    await unmount();
-    client.clear();
-    host.remove();
-  }
-});

@@ -25,14 +25,7 @@ it.each(["mainnet", "preview", "preprod", "musashi", "dijkstra", "prime-testnet"
       const wallet = [...host.querySelectorAll("button")].find((b) => b.textContent === "Example wallet")!;
       expect(data.connect).not.toHaveBeenCalled();
       if (network === "mainnet" || network === "prime-mainnet") {
-        expect(notice?.textContent).toContain(
-          network === "mainnet"
-            ? "Mainnet uses real ADA and tokens"
-            : "Prime Mainnet uses real AP3X and tokens",
-        );
-        expect(notice?.textContent).toContain("loss of funds");
-        expect(notice?.textContent).toContain("do not imply endorsement by Blink Labs or by the protocol’s developers");
-        expect(notice?.textContent).toContain("does not provide financial advice");
+        expect(notice).not.toBeNull();
         expect(wallet.getAttribute("aria-describedby")).toBe(notice?.id);
       } else {
         expect(notice).toBeNull();

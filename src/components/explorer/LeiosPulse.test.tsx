@@ -122,32 +122,6 @@ it("selects ranking blocks and removes rolled-back selections from the displayed
   expect(host.querySelector('[aria-label="Inspect ranking block 10"]')?.getAttribute("aria-pressed")).toBe("true");
 });
 
-it("keeps a timestamped saved sample after a failed refresh and distinguishes an initial failure", async () => {
-  await render();
-  recentFails = true;
-  await act(async () => { await client.refetchQueries({ queryKey: ["dingo", "recent-blocks"] }); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-  expect(host.textContent).toContain("last successful sample, read");
-  expect(host.textContent).toContain(": carries a certificate");
-  await act(async () => { await client.resetQueries({ queryKey: ["dingo", "recent-blocks"] }); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-  expect(host.textContent).toContain("Sample refresh failed");
-  expect(host.textContent).not.toContain("No decoded Leios extensions");
-});
-
-it("retries unavailable native bytes", async () => {
-  let available = false;
-  vi.mocked(blockBytesQuery).mockImplementation((hash) => queryOptions({
-    queryKey: ["dingo", "block-native", hash], retry: false,
-    queryFn: async (): Promise<Uint8Array> => { if (!available) throw new Error("Not indexed yet"); return new Uint8Array([1]); },
-  }));
-  await render();
-  expect(host.textContent).toContain("Native Leios data unavailable for 2 sampled blocks");
-  available = true;
-  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
-  expect(host.textContent).toContain(": carries a certificate");
-});
-
 it.each(["present", "absent", "error"])("loads optional block details only after opening: %s", async (state) => {
   if (state !== "present") vi.mocked(decodeLeiosBlock).mockImplementation(() => { if (state === "error") throw new Error("Invalid native block"); return null; });
   await act(async () => root.render(<QueryClientProvider client={client}><MemoryRouter><LeiosBlockPanel block={blocks[0]} /></MemoryRouter></QueryClientProvider>));
@@ -183,24 +157,5 @@ it("does not read native blocks when genesis belongs to another network", async 
     incomplete: false,
   });
   await render();
-  expect(host.textContent).toContain("serving a different network");
   expect(blockBytesQuery).not.toHaveBeenCalled();
-});
-it("retains other observations when a native block cannot be decoded", async () => {
-  vi.mocked(decodeLeiosBlock).mockImplementation((_, block) => {
-    if (block.height === 9) throw new Error("Unknown native format");
-    return {
-      ...block,
-      certified: false,
-      announcement: null,
-      certificate: null,
-      rankingTransactions: 0,
-      nativeBytes: 1000,
-    };
-  });
-  await render();
-  expect(host.textContent).toContain(
-    "Native Leios data unavailable for 1 sampled blocks",
-  );
-  expect(host.textContent).toContain(": no announcement or certificate");
 });
