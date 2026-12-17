@@ -210,6 +210,38 @@ it("keeps a single-node row selectable and at exactly 100 percent", async () => 
     await close();
   }
 });
+it("gives each Haskell header version its own labelled row in one family colour", async () => {
+  const { host, close } = await render([
+    { ...record(1, "0"), major: "10" },
+    record(2, "0"),
+    record(3, "1"),
+    record(4, "2"),
+  ]);
+  try {
+    const rows = [
+      ...host.querySelectorAll<HTMLElement>(".header-node-legend button"),
+    ];
+    expect(new Set(rows.map((row) => row.querySelector("small")?.textContent)).size).toBe(4);
+    const fills = [
+      ...host.querySelectorAll<HTMLElement>(".header-node-bar i"),
+    ].map((bar) => bar.style.background);
+    expect(new Set(fills).size).toBe(1);
+    expect(host.querySelectorAll(".header-family-bar span")).toHaveLength(1);
+  } finally {
+    await close();
+  }
+});
+it("keeps Gerolamo and Bean in one chart colour", async () => {
+  const { host, close } = await render([record(1, "42"), record(2, "67")]);
+  try {
+    const fills = [
+      ...host.querySelectorAll<HTMLElement>(".header-node-bar i"),
+    ].map((bar) => bar.style.background);
+    expect(fills).toEqual(["var(--viz-2)", "var(--viz-2)"]);
+  } finally {
+    await close();
+  }
+});
 it("displays packed producer signals consistently in the chart and inspection list", async () => {
   const { host, close } = await render([
     record(1, "315973"),

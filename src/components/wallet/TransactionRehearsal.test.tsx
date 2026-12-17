@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { createRequire } from "node:module";
 const { JSDOM } = createRequire(import.meta.url)("jsdom");
+import { TransactionOutputs } from "./TransactionOutputs";
+import { formatNativeCoin } from "../../lib/format";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { Core } from "@blaze-cardano/sdk";
@@ -144,6 +146,86 @@ it("decodes CBOR locally, reports malformed input, and replaces stale rehearsal 
     expect(fetch).not.toHaveBeenCalled();
   } finally {
     fetch.mockRestore();
+    await close();
+  }
+});
+it("keeps collateral and read-only references out of the output allocation and reports supply effects", async () => {
+  const { host, close } = await render(<TransactionRehearsal tx={fixture()} />);
+  try {
+    expect(host.querySelector(".rehearsal-reference")).not.toBeNull();
+    const collateral = host.querySelector(".rehearsal-collateral")!;
+    expect(collateral.classList.contains("invalid")).toBe(false);
+    expect(collateral.querySelector("code")?.textContent).toBe(
+      address("55").toBech32(),
+    );
+    expect(host.querySelectorAll(".rehearsal-output-choices button")).toHaveLength(2);
+    expect(host.querySelectorAll(".rehearsal-allocation button")).toHaveLength(2);
+    expect(
+      host.querySelector(".rehearsal-allocation-heading strong")?.textContent,
+    ).toBe(formatNativeCoin(4000000n));
+    const effects = host.querySelector(".rehearsal-effects")!;
+    expect(effects.querySelectorAll(":scope > div > strong")[0]?.textContent).toBe(
+      formatNativeCoin(500000n),
+    );
+    expect(effects.querySelector("code")?.textContent).toBe(asset);
+    expect(effects.querySelector("details b")?.textContent).toMatch(/^-2\b/);
+  } finally {
+    await close();
+  }
+});
+it("marks outputs, withdrawals, supply changes and collateral as not applied for a false script flag", async () => {
+  const valid = await render(<TransactionRehearsal tx={fixture()} />);
+  const marked = (host: HTMLElement) => ({
+    state: host.querySelector(".rehearsal-state")?.classList.contains("invalid"),
+    collateral: host.querySelector(".rehearsal-collateral")?.classList.contains("invalid"),
+    outputs: host.querySelector(".rehearsal-path > div:last-child span")?.textContent,
+    allocation: host.querySelector(".rehearsal-allocation-heading .eyebrow")?.textContent,
+    effects: [...host.querySelectorAll(".rehearsal-effects > div > span")].map((e) => e.textContent),
+  });
+  const before = marked(valid.host);
+  await valid.close();
+  const tx = Core.Transaction.fromCore({ ...fixture().toCore(), isValid: false });
+  const { host, close } = await render(<TransactionRehearsal tx={tx} />);
+  try {
+    const after = marked(host);
+    expect(before.state).toBe(false);
+    expect(after.state).toBe(true);
+    expect(after.collateral).toBe(true);
+    expect(after.outputs).not.toBe(before.outputs);
+    expect(after.allocation).not.toBe(before.allocation);
+    expect(after.effects).toHaveLength(2);
+    after.effects.forEach((label, i) => expect(label).not.toBe(before.effects[i]));
+  } finally {
+    await close();
+  }
+});
+it("renders Byron output and collateral-return destinations in base58", async () => {
+  const byron = Core.Cardano.ByronAddress.fromCredentials(
+    Core.Hash28ByteBase16("99".repeat(28)),
+    { magic: 1 },
+    Core.Cardano.ByronAddressType.PubKey,
+  ).toAddress();
+  const tx = fixture();
+  const body = tx.body();
+  body.setOutputs([
+    new Core.TransactionOutput(byron, new Core.Value(2000000n)),
+  ]);
+  body.setCollateralReturn(
+    new Core.TransactionOutput(byron, new Core.Value(1700000n)),
+  );
+  tx.setBody(body);
+  const { host, close } = await render(<TransactionOutputs tx={tx} />);
+  try {
+    expect(host.querySelector(".rehearsal-output code")?.textContent).toBe(
+      byron.toBase58(),
+    );
+    expect(host.querySelector(".rehearsal-collateral code")?.textContent).toBe(
+      byron.toBase58(),
+    );
+    expect(host.querySelector(".tool-output-list code")?.textContent).toBe(
+      byron.toBase58(),
+    );
+  } finally {
     await close();
   }
 });

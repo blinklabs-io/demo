@@ -17,6 +17,7 @@ const data = vi.hoisted(() => ({
   poolReads: 0,
   selectedReads: 0,
   positionRows: [] as unknown[],
+  positionErrors: ["Dingo unavailable"] as string[],
   orderSenders: [] as string[],
   collateralChoices: [{ policyId: "33".repeat(28), name: "01" }],
   records: [] as unknown[],
@@ -118,7 +119,7 @@ vi.mock("../../lib/minswap/read", () => ({
     data.positionReads++;
     return {
       positions: data.positionRows,
-      errors: ["Dingo unavailable"],
+      errors: data.positionErrors,
       partial: false,
     };
   },
@@ -141,6 +142,7 @@ beforeEach(() => {
   data.poolReads = 0;
   data.selectedReads = 0;
   data.positionRows = [];
+  data.positionErrors = ["Dingo unavailable"];
   data.orderSenders = [];
   data.wallet.usedAddresses = [];
   data.wallet.changeAddress = null;
@@ -183,6 +185,30 @@ it("changes the published input fee when the swap direction changes", async () =
     direction.dispatchEvent(new Event("change", { bubbles: true }));
   });
   expect(fee()).toContain("1%");
+});
+it("keeps a failed LP lookup unresolved instead of reporting an empty wallet", async () => {
+  data.wallet.status = "connected";
+  await render(<MinswapMarket />);
+  const state = () => ({
+    rows: host.querySelectorAll(".market-position").length,
+    help: host.querySelector(".market-positions .market-help")?.textContent,
+    failures: host.querySelectorAll('.market-positions [role="status"]').length,
+  });
+  await vi.waitFor(() => expect(state().help).toBeTruthy());
+  const failed = state();
+  expect(failed.rows).toBe(0);
+  expect(failed.failures).toBe(1);
+  data.positionErrors = [];
+  const reads = data.positionReads;
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: ["dingo", "markets", "minswap", "positions"] });
+  });
+  await vi.waitFor(() => expect(data.positionReads).toBeGreaterThan(reads));
+  await vi.waitFor(() => expect(state().failures).toBe(0));
+  const empty = state();
+  expect(empty.rows).toBe(0);
+  expect(empty.help).toBeTruthy();
+  expect(empty.help).not.toBe(failed.help);
 });
 function record(
   kind: string,

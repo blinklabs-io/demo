@@ -122,6 +122,38 @@ it("selects ranking blocks and removes rolled-back selections from the displayed
   expect(host.querySelector('[aria-label="Inspect ranking block 10"]')?.getAttribute("aria-pressed")).toBe("true");
 });
 
+const timeline = () => host.querySelectorAll('[aria-label^="Inspect ranking block"]');
+it("keeps a saved sample after a failed refresh and tells an initial failure apart from an empty sample", async () => {
+  await render();
+  expect(timeline()).toHaveLength(2);
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  recentFails = true;
+  await act(async () => { await client.refetchQueries({ queryKey: ["dingo", "recent-blocks"] }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(host.querySelector('[role="status"]')).not.toBeNull();
+  expect(timeline()).toHaveLength(2);
+  await act(async () => { await client.resetQueries({ queryKey: ["dingo", "recent-blocks"] }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(host.querySelector('[role="alert"]')).not.toBeNull();
+  expect(timeline()).toHaveLength(0);
+  expect(host.querySelector('[role="status"]')).toBeNull();
+});
+
+it("retries unavailable native bytes", async () => {
+  let available = false;
+  vi.mocked(blockBytesQuery).mockImplementation((hash) => queryOptions({
+    queryKey: ["dingo", "block-native", hash], retry: false,
+    queryFn: async (): Promise<Uint8Array> => { if (!available) throw new Error("Not indexed yet"); return new Uint8Array([1]); },
+  }));
+  await render();
+  expect(timeline()).toHaveLength(0);
+  expect(host.querySelector('[role="status"]')).not.toBeNull();
+  available = true;
+  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  expect(timeline()).toHaveLength(2);
+  expect(host.querySelector('[role="status"]')).toBeNull();
+});
 it.each(["present", "absent", "error"])("loads optional block details only after opening: %s", async (state) => {
   if (state !== "present") vi.mocked(decodeLeiosBlock).mockImplementation(() => { if (state === "error") throw new Error("Invalid native block"); return null; });
   await act(async () => root.render(<QueryClientProvider client={client}><MemoryRouter><LeiosBlockPanel block={blocks[0]} /></MemoryRouter></QueryClientProvider>));
@@ -158,4 +190,23 @@ it("does not read native blocks when genesis belongs to another network", async 
   });
   await render();
   expect(blockBytesQuery).not.toHaveBeenCalled();
+});
+it("retains other observations when a native block cannot be decoded", async () => {
+  vi.mocked(decodeLeiosBlock).mockImplementation((_, block) => {
+    if (block.height === 9) throw new Error("Unknown native format");
+    return {
+      ...block,
+      certified: false,
+      announcement: null,
+      certificate: null,
+      rankingTransactions: 0,
+      nativeBytes: 1000,
+    };
+  });
+  await render();
+  expect([...timeline()].map((el) => el.getAttribute("aria-label"))).toEqual([
+    "Inspect ranking block 10",
+  ]);
+  expect(host.querySelector(".leios-metrics strong")?.textContent).toBe("1");
+  expect(host.querySelector('[role="status"]')).not.toBeNull();
 });

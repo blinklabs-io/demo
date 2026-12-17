@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { Core } from "@blaze-cardano/sdk";
 import { TransactionFlow } from "./TransactionFlow";
+import { formatNativeCoin } from "../../lib/format";
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost",
 });
@@ -140,6 +141,30 @@ it("expands every branch instead of dropping small destinations", async () => {
       view.host.querySelectorAll('.river-svg [role="button"]'),
     ).toHaveLength(8);
     expect(button.getAttribute("aria-expanded")).toBe("true");
+  } finally {
+    await view.close();
+  }
+});
+it("keeps reference and unused collateral inputs outside successful value flows", async () => {
+  const a = address("11");
+  const view = await render({
+    ...fixture(),
+    inputs: [
+      row(a, "3000000"),
+      { ...row(a, "10000000"), reference: true },
+      { ...row(a, "5000000"), collateral: true },
+    ],
+    outputs: [row(address("22"), "2000000")],
+  });
+  try {
+    const totals = [
+      ...view.host.querySelectorAll(".river-totals strong"),
+    ].map((el) => el.textContent);
+    expect(totals[0]).toBe(formatNativeCoin(3000000n));
+    expect(totals[2]).toBe(totals[0]);
+    expect(
+      view.host.querySelectorAll('.river-svg [role="button"]'),
+    ).toHaveLength(3);
   } finally {
     await view.close();
   }
