@@ -140,7 +140,7 @@ export function AppShell() {
             </nav>
           </div>
         )}
-        <Suspense fallback={<p role="status" className="p-8">Loading page…</p>}>
+        <Suspense key={pathname} fallback={<p role="status" className="p-8">Loading page…</p>}>
           <Outlet />
         </Suspense>
         {recipe && <BuildThis key={recipe} recipe={recipe} />}

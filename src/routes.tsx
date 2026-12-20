@@ -10,8 +10,12 @@ import { AppShell } from "./components/layout/AppShell";
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteError() {
   const error = useRouteError();
+  const chunkFailed = error instanceof Error &&
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(error.message);
   const message = isRouteErrorResponse(error)
     ? `${error.status}: ${error.statusText}`
+    : chunkFailed
+      ? "The page could not load. Reload to try again."
     : error instanceof Error
       ? error.message
       : "An unexpected error occurred.";
@@ -20,6 +24,7 @@ function RouteError() {
     <section className="mx-auto max-w-2xl px-4 py-12 text-slate-200">
       <h1 className="text-xl font-semibold">Something went wrong</h1>
       <p className="mt-2 text-slate-400">{message}</p>
+      {chunkFailed && <button className="experience-primary mt-4" onClick={() => window.location.reload()}>Reload page</button>}
     </section>
   );
 }
