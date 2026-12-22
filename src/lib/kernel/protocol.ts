@@ -128,12 +128,28 @@ export function assertKernelNetwork() {
 
 export const KERNEL_NETWORK_ID = DINGO_NETWORK.id === "mainnet" ? 1 : 0;
 export function assertKernelLane(lane: KernelLane) {
-  if (DINGO_NETWORK.id === "mainnet" && lane !== "one-way")
-    throw new Error("Only CardanoSwaps one-way orders are enabled on Mainnet.");
+  if (DINGO_NETWORK.id === "mainnet" && lane !== "one-way" && lane !== "aftermarket")
+    throw new Error("Only CardanoSwaps one-way orders and Aftermarket are enabled on Mainnet.");
 }
 export function kernelDeployment(lane: KernelLane) {
   assertKernelLane(lane);
   if (DINGO_NETWORK.id !== "mainnet") return KERNEL_LANES[lane];
+  if (lane === "aftermarket")
+    return {
+      ...KERNEL_LANES.aftermarket,
+      references: [
+        {
+          hash: "0bb2d82e892f41d0d761ce4eea701486054f28b51f60e95432bfef8e7e177620",
+          index: 0,
+          hashScript: KERNEL_LANES.aftermarket.validatorHash,
+        },
+        {
+          hash: "0bb2d82e892f41d0d761ce4eea701486054f28b51f60e95432bfef8e7e177620",
+          index: 1,
+          hashScript: KERNEL_LANES.aftermarket.beaconPolicy,
+        },
+      ],
+    };
   return {
     ...KERNEL_LANES[lane],
     references: [
@@ -160,7 +176,9 @@ export const KERNEL_SOURCES = {
 export const KERNEL_OBSERVERS = {
   aftermarket: {
     hash: "3e5528d9a7610aa5459a7deed9d3c1c2ee8b0310fae6642df4c37213",
-    ref: "b6b5bd23fa762b2630dc9dedc10d0bac61d6ffa3617f451df8a8ee31a83c441f",
+    ref: DINGO_NETWORK.id === "mainnet"
+      ? "2575b34d50956dc1ef18d051440237cb3ff5b11eba556793422c7b5a13bab978"
+      : "b6b5bd23fa762b2630dc9dedc10d0bac61d6ffa3617f451df8a8ee31a83c441f",
   },
   loanPayment: {
     hash: "1411f2898599e30829494262bad07dcf4abd92b32d9e4a8f5e53e1f1",

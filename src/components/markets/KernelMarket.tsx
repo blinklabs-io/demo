@@ -778,7 +778,7 @@ export function KernelMarket({ family }: { family: Family }) {
         {marketDiagram(family, record)}
       </section>
       <div className="market-mode" aria-label="Kernel market view">
-        {lanes[family].filter((item) => DINGO_NETWORK.id !== "mainnet" || item.lane === "one-way").map((item) => (
+        {lanes[family].filter((item) => DINGO_NETWORK.id !== "mainnet" || item.lane === "one-way" || item.lane === "aftermarket").map((item) => (
           <button
             key={item.lane}
             aria-pressed={item.lane === lane}

@@ -17,7 +17,7 @@ import {
   type KernelRecord,
 } from "./markets";
 import { quoteKernelSwap } from "./swap";
-import { assertKernelNetwork, assertKernelLane, KERNEL_LANES } from "./protocol";
+import { assertKernelNetwork, assertKernelLane, KERNEL_LANES, KERNEL_NETWORK_ID } from "./protocol";
 export type KernelAction =
   | KernelCreation
   | KernelLifecycle
@@ -36,7 +36,16 @@ export async function prepareKernelTransaction(
 ) {
   assertKernelNetwork();
   if ("record" in action) assertKernelLane(action.record.lane);
-  else if (action.kind !== "limit-order") assertKernelLane("loan-negotiation");
+  else
+    assertKernelLane(
+      action.kind === "limit-order"
+        ? "one-way"
+        : action.kind === "spot-sale"
+          ? "aftermarket"
+          : action.kind === "option-proposal"
+            ? "option-proposals"
+            : "loan-negotiation",
+    );
   await assertDingoTransactionBackends();
   assertCurrent();
   await assertWalletSession(api, assertCurrent);
@@ -98,14 +107,14 @@ export async function prepareKernelTransaction(
         ref.length !== 1 ||
         ref[0].input().transactionId() !== plan.observer.ref ||
         ref[0].input().index() !== 0n ||
-        ref[0].output().address().getNetworkId() !== 0 ||
+        ref[0].output().address().getNetworkId() !== KERNEL_NETWORK_ID ||
         ref[0].output().scriptRef()?.hash() !== plan.observer.hash
       )
         throw new Error(
           "Dingo could not verify the Kernel observer reference.",
         );
       references.set(plan.observer.ref + "#0", ref[0]);
-      const address = Core.RewardAddress.fromCredentials(0, {
+      const address = Core.RewardAddress.fromCredentials(KERNEL_NETWORK_ID, {
         type: Core.CredentialType.ScriptHash,
         hash: Core.Hash28ByteBase16(plan.observer.hash),
       }).toAddress();

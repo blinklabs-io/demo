@@ -94,12 +94,12 @@ const experiences = [
     title: "DeFi markets",
     category: "Use",
     description: DINGO_NETWORK.id === "mainnet"
-      ? "Swap Cardano assets, manage liquidity positions and follow Minswap orders through Dingo."
+      ? "Swap Cardano assets, manage liquidity, trade Kernel orders and explore Aftermarket listings through Dingo."
       : DINGO_NETWORK.id === "musashi"
         ? "Swap Cardano assets through the deployed SundaeSwap V4 market on Musashi."
         : "Explore lending, covered options, liquidity positions and direct on-chain markets through Dingo.",
     tag: DINGO_NETWORK.id === "mainnet"
-      ? "Minswap · Mainnet"
+      ? "DeFi Kernel + Minswap · Mainnet"
       : DINGO_NETWORK.id === "musashi"
         ? "SundaeSwap V4 · Musashi"
         : "DeFi Kernel + Minswap · Preprod",
