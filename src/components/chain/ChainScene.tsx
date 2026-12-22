@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Link } from "../NetworkLink";
 import { createChainScene, type ChainBlock } from "../../lib/chain/chainScene";
 import "./chain-scene.css";
@@ -52,6 +52,7 @@ export default function ChainScene({ blocks }: { blocks: ChainBlock[] }) {
       (top, block) => (!top || block.size > top.size ? block : top),
       null,
     );
+  const largestSize = Math.max(1, ...blocks.map((block) => block.size));
 
   return (
     <div
@@ -87,7 +88,10 @@ export default function ChainScene({ blocks }: { blocks: ChainBlock[] }) {
       </div>
       <ol ref={links} className={failed ? "chain-scene-list" : "sr-only"}>
         {blocks.map((block) => (
-          <li key={block.hash}>
+          <li
+            key={block.hash}
+            style={{ "--block-width": `${Math.max(8, (block.size / largestSize) * 100)}%` } as CSSProperties}
+          >
             <Link to={`/explorer/block/${block.hash}`} data-hash={block.hash}>
               Block #{block.height.toLocaleString()}, {describe(block)}
             </Link>

@@ -265,10 +265,14 @@
 }
 @media (min-width: 1001px) {
   .workspace-main .experience-hero.quantum-hero {
-    min-height: 470px;
+    min-height: 600px;
   }
   .workspace-main .experience-hero.quantum-hero > div:first-child {
-    max-width: 70%;
+    max-width: 40%;
+  }
+  .workspace-main .experience-hero.quantum-hero .chain-scene[data-fallback] {
+    left: 48%;
+    padding: 96px 48px 0 0;
   }
 }
 @media (max-width: 700px) {

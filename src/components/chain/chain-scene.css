@@ -109,8 +109,33 @@
   display: grid;
   gap: 8px;
   font-size: 13px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.chain-scene-list li {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.chain-scene-list li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--block-width);
+  background: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 .chain-scene-list a {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 5px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text-2);
 }
 @media (max-width: 1000px) {
