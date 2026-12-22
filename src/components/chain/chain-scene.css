@@ -138,7 +138,31 @@
   white-space: nowrap;
   color: var(--text-2);
 }
+.chain-scene-list a:focus-visible {
+  outline-offset: -2px;
+}
+.chain-scene .chain-scene-list.sr-only:focus-within {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  width: min(420px, calc(100% - 32px));
+  height: auto;
+  max-height: calc(100% - 32px);
+  padding: 12px;
+  margin: 0;
+  overflow: auto;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-1);
+}
 @media (max-width: 1000px) {
+  .chain-scene .chain-scene-list.sr-only:focus-within {
+    max-height: 280px;
+  }
   .chain-scene {
     min-height: 0;
     margin: 16px -24px 0;

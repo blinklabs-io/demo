@@ -86,7 +86,7 @@ export default function ChainScene({ blocks }: { blocks: ChainBlock[] }) {
           </>
         )}
       </div>
-      <ol ref={links} className={failed ? "chain-scene-list" : "sr-only"}>
+      <ol ref={links} className={failed ? "chain-scene-list" : "chain-scene-list sr-only"}>
         {blocks.map((block) => (
           <li
             key={block.hash}
