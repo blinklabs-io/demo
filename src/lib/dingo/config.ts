@@ -26,6 +26,12 @@ const endpoints = {
     meshUrl: import.meta.env.VITE_DINGO_MUSASHI_MESH_URL || "https://dingo.musashi.blinklabs.cloud:8080",
     kupoUrl: import.meta.env.VITE_DINGO_MUSASHI_KUPO_URL || "https://dingo.musashi.blinklabs.cloud:1442",
   },
+  "quantum-dingo": {
+    blockfrostUrl: import.meta.env.VITE_DINGO_QUANTUM_DINGO_BLOCKFROST_URL || "https://dingo.quantum-dingo.blinklabs.cloud",
+    utxorpcUrl: import.meta.env.VITE_DINGO_QUANTUM_DINGO_UTXORPC_URL || "https://dingo.quantum-dingo.blinklabs.cloud:9090",
+    meshUrl: import.meta.env.VITE_DINGO_QUANTUM_DINGO_MESH_URL || "https://dingo.quantum-dingo.blinklabs.cloud:8080",
+    kupoUrl: import.meta.env.VITE_DINGO_QUANTUM_DINGO_KUPO_URL || "https://dingo.quantum-dingo.blinklabs.cloud:1442",
+  },
   dijkstra: {
     blockfrostUrl: import.meta.env.VITE_DINGO_DIJKSTRA_BLOCKFROST_URL || "https://dingo.dijkstra.blinklabs.cloud",
     utxorpcUrl: import.meta.env.VITE_DINGO_DIJKSTRA_UTXORPC_URL || "https://dingo.dijkstra.blinklabs.cloud:9090",

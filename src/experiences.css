@@ -255,6 +255,27 @@
   color: var(--text-3);
   font-size: 12px;
 }
+.quantum-showcase .experience-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.quantum-showcase .experience-section-heading p {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-top: 8px;
+}
+@media (min-width: 1001px) {
+  .workspace-main .experience-hero.quantum-hero {
+    min-height: 470px;
+  }
+  .workspace-main .experience-hero.quantum-hero > div:first-child {
+    max-width: 70%;
+  }
+}
+@media (max-width: 700px) {
+  .quantum-showcase .experience-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 1000px) {
   .experience-hero {
     grid-template-columns: minmax(0, 1fr);

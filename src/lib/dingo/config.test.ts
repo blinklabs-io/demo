@@ -121,6 +121,7 @@ it("honors independent Musashi endpoint overrides", async () => {
 it.each([
   ["mainnet", "MAINNET", 764824073],
   ["dijkstra", "DIJKSTRA", 6],
+  ["quantum-dingo", "QUANTUM_DINGO", 165],
   ["prime-testnet", "PRIME_TESTNET", 3311],
   ["prime-mainnet", "PRIME_MAINNET", 764824073],
 ] as const)("isolates %s defaults and all endpoint overrides", async (id, prefix, magic) => {

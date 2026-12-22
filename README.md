@@ -59,7 +59,7 @@ node. Connect a wallet configured for the selected network before signing.
 ## Network selection
 
 Fresh sessions start on Mainnet. Choose Mainnet, Preview, Preprod, Musashi,
-Dijkstra, Prime Testnet, or Prime Mainnet in the header. Shared links include
+Quantum Dingo, Dijkstra, Prime Testnet, or Prime Mainnet in the header. Shared links include
 the network (for example, `?network=dijkstra` or `?network=prime-mainnet`),
 which takes precedence over a saved choice. Explicit network links work when
 browser storage is blocked. Switching disconnects the wallet, clears drafts and
@@ -70,7 +70,7 @@ explicit.
 
 The existing `VITE_DINGO_*_URL` settings configure Preview. Other networks use
 `VITE_DINGO_<NETWORK>_<API>_URL`, where `<NETWORK>` is `MAINNET`, `PREPROD`,
-`MUSASHI`, `DIJKSTRA`, `PRIME_TESTNET`, or `PRIME_MAINNET`, and `<API>` is
+`MUSASHI`, `QUANTUM_DINGO`, `DIJKSTRA`, `PRIME_TESTNET`, or `PRIME_MAINNET`, and `<API>` is
 `BLOCKFROST`, `MESH`, `UTXORPC`, or `KUPO`. Each API must serve the selected
 network. SundaeSwap V3 uses separate verified Mainnet and Preview deployments;
 V4 additionally uses its verified Musashi deployment. Other creation and
@@ -78,6 +78,15 @@ participation tools use the selected network.
 CIP-30 reports only mainnet versus testnet, so transaction review and signing
 additionally require the actual spending and collateral inputs to be unspent on
 the selected Dingo chain.
+
+Quantum Dingo is the post-quantum prototype testnet (magic 165). Its default
+Blockfrost, Mesh, UTxO RPC, and Kupo endpoints follow the same
+`dingo.quantum-dingo.blinklabs.cloud` host and ports as the other hosted networks.
+The [faucet and wallet setup](https://quantum-dingo.uplc.dev/) provide test ADA
+and CIP-0206 wallet instructions. Its Discover view highlights the prototype's
+post-quantum signatures, block production, leader proofs, and governance keys.
+[Desktop](docs/screenshots/quantum-dingo-desktop.png) ·
+[Mobile](docs/screenshots/quantum-dingo-mobile.png).
 
 ## Indexed output history
 
@@ -106,6 +115,7 @@ Kupo endpoints default to HTTPS port 1442 for every hosted network. Override
 `VITE_DINGO_KUPO_URL` for Preview or the network-specific forms:
 `VITE_DINGO_MAINNET_KUPO_URL`, `VITE_DINGO_PREPROD_KUPO_URL`,
 `VITE_DINGO_MUSASHI_KUPO_URL`, `VITE_DINGO_DIJKSTRA_KUPO_URL`,
+`VITE_DINGO_QUANTUM_DINGO_KUPO_URL`,
 `VITE_DINGO_PRIME_TESTNET_KUPO_URL`, and
 `VITE_DINGO_PRIME_MAINNET_KUPO_URL`.
 

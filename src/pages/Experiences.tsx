@@ -89,7 +89,7 @@ const experiences = [
     art: "participate" as ToolFormKind,
   },
   creationExperience("mint", "CIP-25 · Native assets"),
-  {
+  ...(DINGO_NETWORK.id === "quantum-dingo" ? [] : [{
     to: defiDestination,
     title: "DeFi markets",
     category: "Use",
@@ -104,7 +104,7 @@ const experiences = [
         ? "SundaeSwap V4 · Musashi"
         : "DeFi Kernel + Minswap · Preprod",
     art: "markets" as ToolFormKind,
-  },
+  }]),
   {
     to: "/explorer/mempool",
     title: "Live mempool",
@@ -130,6 +130,32 @@ const experiences = [
     art: "network" as ToolFormKind,
   },
 ];
+
+function QuantumDingoShowcase() {
+  const changes = [
+    { title: "Post-quantum wallet signatures", detail: "CIP-0206 wallets can use ML-DSA, SLH-DSA, or FN-DSA for transaction witnesses.", tag: "Transactions" },
+    { title: "Post-quantum block production", detail: "FN-DSA signs pool and operational keys, with Sum6 KES for evolving block keys.", tag: "Block headers" },
+    { title: "Lattice-based leader proofs", detail: "LaV replaces the conventional VRF in the prototype's leader election.", tag: "Consensus" },
+    { title: "Post-quantum governance keys", detail: "SLH-DSA protects committee cold and genesis delegate keys in the prototype.", tag: "Governance" },
+  ];
+  return <section className="quantum-showcase" aria-labelledby="quantum-showcase-title">
+    <header className="experience-section-heading">
+      <div>
+        <h2 id="quantum-showcase-title">What changed in Quantum Dingo</h2>
+        <p>Explore the prototype on network magic 165, then use the faucet to try a compatible wallet.</p>
+      </div>
+      <a href="https://github.com/blinklabs-io/dingo/tree/pq-prototype" target="_blank" rel="noopener noreferrer">View the Dingo prototype ↗</a>
+    </header>
+    <div className="experience-grid">
+      {changes.map((change) => <div className="experience-card" key={change.title}>
+        <small>{change.tag}</small>
+        <h3>{change.title}</h3>
+        <p>{change.detail}</p>
+      </div>)}
+    </div>
+  </section>;
+}
+
 export default function Experiences() {
   const [filter, setFilter] = useState("All");
   const health = useNodeHealth();
@@ -157,26 +183,33 @@ export default function Experiences() {
 
   return (
     <div className="experience-page">
-      <section className="experience-hero">
+      <section className={`experience-hero${DINGO_NETWORK.id === "quantum-dingo" ? " quantum-hero" : ""}`}>
         <div>
-          <h1>Cardano apps, served by Dingo</h1>
+          <h1>{DINGO_NETWORK.id === "quantum-dingo" ? "Quantum Dingo testnet" : "Cardano apps, served by Dingo"}</h1>
           <p>
-            Each network here has its own Dingo node. On {DINGO_NETWORK.label},
-            the explorer, swaps, token tools and governance read from and
-            submit to that node's APIs. No external indexer, and no wallet
-            until you sign.
+            {DINGO_NETWORK.id === "quantum-dingo"
+              ? "Explore the post-quantum Dingo prototype testnet. Chain views read from its Dingo APIs; the faucet provides test ADA and instructions for compatible post-quantum wallets."
+              : <>Each network here has its own Dingo node. On {DINGO_NETWORK.label},
+                the explorer, swaps, token tools and governance read from and
+                submit to that node's APIs. No external indexer, and no wallet
+                until you sign.</>}
           </p>
           <div className="experience-actions">
-            <Link
+            {DINGO_NETWORK.id === "quantum-dingo" ? <a
+              className="experience-primary"
+              href="https://quantum-dingo.uplc.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Open Quantum Dingo faucet ↗</a> : <Link
               className="experience-primary"
               to={DINGO_NETWORK.id === "prime-testnet" ? "/wallet/bridge" : defiDestination}
             >
               {DINGO_NETWORK.id === "prime-testnet" ? "Bridge AP3X" : `Explore ${defiNetwork} DeFi`}
-            </Link>
+            </Link>}
             <a href="#live-block">Look inside a recent block</a>
           </div>
         </div>
-        {recent.data && (
+        {recent.data && DINGO_NETWORK.id !== "quantum-dingo" && (
           <Suspense fallback={null}>
             <ChainScene blocks={recent.data.blocks.slice(0, 10)} />
           </Suspense>
@@ -213,6 +246,7 @@ export default function Experiences() {
         </div>
       </section>
       {DINGO_NETWORK.id === "mainnet" && <MainnetApps />}
+      {DINGO_NETWORK.id === "quantum-dingo" && <QuantumDingoShowcase />}
       <ChainSnapshot />
       {DINGO_NETWORK.id === "musashi" && <LeiosPulse embedded />}
       <section id="live-block" className="experience-live">
@@ -337,12 +371,13 @@ export default function Experiences() {
       </section>
       <footer className="experience-footnote">
         <p>
-          {DINGO_NETWORK.id === "mainnet"
-            ? "Cardano Mainnet transactions use ADA."
+          {DINGO_NETWORK.id === "quantum-dingo"
+            ? "Quantum Dingo is a post-quantum testnet using test ADA. Use a compatible post-quantum wallet to create and sign transactions; Dingo provides chain data."
+            : DINGO_NETWORK.id === "mainnet"
+            ? "Cardano Mainnet transactions use ADA. Your wallet signs; Dingo provides chain data and submits transactions."
             : DINGO_NETWORK.id === "prime-mainnet"
-              ? "Prime Mainnet transactions use AP3X."
-              : `${DINGO_NETWORK.label} is a public test network. Transactions use test ${nativeTicker()}.`} Your wallet signs; Dingo provides chain data and submits
-          transactions.
+              ? "Prime Mainnet transactions use AP3X. Your wallet signs; Dingo provides chain data and submits transactions."
+              : `${DINGO_NETWORK.label} is a public test network. Transactions use test ${nativeTicker()}. Your wallet signs; Dingo provides chain data and submits transactions.`}
         </p>
         <Link to="/api">See the APIs behind these tools</Link>
       </footer>
