@@ -11,7 +11,15 @@ vi.mock("../components/markets/GravityMarket", () => ({
   GravityMarket: () => <p>Gravity monitor</p>,
 }));
 vi.mock("../components/markets/KernelMarket", () => ({
-  KernelMarket: ({ family }: { family: string }) => <p>Kernel {family}</p>,
+  KernelMarket: ({ family }: { family: string }) => {
+    const [seed] = useState(family);
+    return (
+      <>
+        <p>Kernel {family}</p>
+        <p>Seeded {seed}</p>
+      </>
+    );
+  },
 }));
 vi.mock("../components/markets/MarketTransaction", () => ({
   MarketConfirmation: ({ tracking }: { tracking: MarketTracking }) =>
@@ -71,5 +79,21 @@ it.each(["liquidity", "lending", "options", "orders", "marketplace"])("routes ma
     await act(async () => root.render(<RouterProvider router={router} />));
     expect(host.textContent).toContain(tab === "liquidity" ? "Submit fixture order" : tab === "orders" || tab === "marketplace" ? `Kernel ${tab}` : "Apps on Cardano Mainnet");
     expect(host.textContent).not.toContain("Open Preprod markets");
+  } finally { await act(async () => root.unmount()); router.dispose(); }
+});
+
+it("reseeds the mainnet Kernel market when switching between tabs", async () => {
+  network.id = "mainnet";
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div"), root = createRoot(host);
+  const router = createMemoryRouter([{ path: "/wallet/markets/:tab", element: <Markets /> }], { initialEntries: ["/wallet/markets/orders"] });
+  try {
+    await act(async () => root.render(<RouterProvider router={router} />));
+    expect(host.textContent).toContain("Seeded orders");
+    await act(async () => { await router.navigate("/wallet/markets/marketplace"); });
+    expect(host.textContent).toContain("Kernel marketplace");
+    expect(host.textContent).toContain("Seeded marketplace");
   } finally { await act(async () => root.unmount()); router.dispose(); }
 });

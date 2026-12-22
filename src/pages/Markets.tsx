@@ -21,9 +21,9 @@ export default function Markets() {
     return tab === "liquidity" ? (
       <MainnetLiquidity />
     ) : tab === "orders" ? (
-      <KernelMarket family="orders" />
+      <KernelMarket key={tab} family="orders" />
     ) : tab === "marketplace" ? (
-      <KernelMarket family="marketplace" />
+      <KernelMarket key={tab} family="marketplace" />
     ) : <MainnetApps />;
   if (DINGO_NETWORK.id !== "preprod")
     return (
