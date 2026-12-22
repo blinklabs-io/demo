@@ -1,8 +1,85 @@
 import { DINGO_NETWORK } from "../../lib/dingo/config";
 import { HashLink } from "../explorer/HashLink";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useWalletStore } from "../../stores/walletStore";
 import { nativeTicker, shortenHash } from "../../lib/format";
+
+const VIEWPORT_MARGIN = 16;
+const MENU_GAP = 8;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+function placeMenu(menu: HTMLElement, button: HTMLElement) {
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = document.documentElement.clientHeight;
+  menu.style.maxHeight = `${viewportHeight - VIEWPORT_MARGIN * 2}px`;
+
+  const buttonRect = button.getBoundingClientRect();
+  const menuWidth = menu.offsetWidth;
+  const menuHeight = menu.offsetHeight;
+  const lowestTop = viewportHeight - VIEWPORT_MARGIN - menuHeight;
+  const topBelowButton = buttonRect.bottom + MENU_GAP;
+  const topAboveButton = buttonRect.top - MENU_GAP - menuHeight;
+  const fitsBelow = topBelowButton <= lowestTop;
+  const fitsAbove = topAboveButton >= VIEWPORT_MARGIN;
+  const preferredTop = fitsBelow || !fitsAbove ? topBelowButton : topAboveButton;
+  const top = clamp(preferredTop, VIEWPORT_MARGIN, lowestTop);
+  const left = clamp(
+    buttonRect.left,
+    VIEWPORT_MARGIN,
+    viewportWidth - VIEWPORT_MARGIN - menuWidth,
+  );
+
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+}
+
+function WalletMenu({
+  buttonRef,
+  className,
+  children,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  className: string;
+  children: ReactNode;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const button = buttonRef.current;
+    if (!menu || !button) return;
+    if (typeof menu.showPopover === "function") menu.showPopover();
+    const updatePlacement = () => placeMenu(menu, button);
+    updatePlacement();
+    window.addEventListener("resize", updatePlacement);
+    window.addEventListener("scroll", updatePlacement, true);
+    return () => {
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, true);
+    };
+  }, [buttonRef]);
+
+  return (
+    <div
+      ref={menuRef}
+      popover="manual"
+      className={`fixed inset-auto z-50 m-0 overflow-y-auto rounded-md border border-slate-700 bg-slate-900 text-sm text-slate-100 shadow-lg ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function WalletConnectSummary() {
   const noticeId = useId();
@@ -10,6 +87,7 @@ export function WalletConnectSummary() {
     DINGO_NETWORK.id === "mainnet" || DINGO_NETWORK.id === "prime-mainnet";
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const status = useWalletStore((state) => state.status);
   const walletName = useWalletStore((state) => state.walletName);
   const changeAddress = useWalletStore((state) => state.changeAddress);
@@ -21,6 +99,7 @@ export function WalletConnectSummary() {
   const disconnect = useWalletStore((state) => state.disconnect);
 
   useEffect(() => {
+    if (!open) return;
     function handleClickOutside(event: MouseEvent) {
       if (
         containerRef.current &&
@@ -29,14 +108,24 @@ export function WalletConnectSummary() {
         setOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
 
   if (status === "connected") {
     return (
       <div ref={containerRef} className="relative">
         <button
+          ref={buttonRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           className="flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 hover:border-slate-500"
@@ -48,7 +137,7 @@ export function WalletConnectSummary() {
           </span>
         </button>
         {open && (
-          <div className="absolute left-0 z-10 mt-2 w-64 rounded-md border border-slate-700 bg-slate-900 p-3 text-sm shadow-lg">
+          <WalletMenu buttonRef={buttonRef} className="w-64 p-3">
             <p className="text-slate-400">Change address</p>
             <p className="mt-1 break-all text-slate-200">
               {changeAddress && (
@@ -65,7 +154,7 @@ export function WalletConnectSummary() {
             >
               Disconnect
             </button>
-          </div>
+          </WalletMenu>
         )}
       </div>
     );
@@ -76,6 +165,7 @@ export function WalletConnectSummary() {
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
         disabled={status === "connecting"}
@@ -84,7 +174,10 @@ export function WalletConnectSummary() {
         {status === "connecting" ? "Connecting…" : "Connect wallet"}
       </button>
       {open && status !== "connecting" && (
-        <div className={`absolute left-0 z-10 mt-2 ${mainnet ? "w-80 max-w-[calc(100vw-2rem)] max-md:fixed max-md:inset-x-4 max-md:top-20 max-md:z-50 max-md:w-auto max-md:max-h-[calc(100dvh-6rem)] max-md:overflow-y-auto" : "w-56"} rounded-md border border-slate-700 bg-slate-900 p-2 text-sm shadow-lg`}>
+        <WalletMenu
+          buttonRef={buttonRef}
+          className={`p-2 ${mainnet ? "w-80 max-w-[calc(100vw-2rem)]" : "w-56"}`}
+        >
           {mainnet && (
             <div id={noticeId} role="note" className="mb-2 rounded-md border border-amber-500/50 bg-amber-950/40 p-3 text-amber-100">
               <strong className="block">Real funds on {DINGO_NETWORK.label}</strong>
@@ -113,7 +206,7 @@ export function WalletConnectSummary() {
               {wallet.name}
             </button>
           ))}
-        </div>
+        </WalletMenu>
       )}
       {status === "connecting" && (
         <button

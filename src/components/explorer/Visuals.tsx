@@ -1,5 +1,5 @@
 import { Icon } from "../Icon";
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { Link } from "../NetworkLink";
 
 import { ratio } from "../../lib/visualFormat";
@@ -241,13 +241,17 @@ export function BarChart({
           {title}
         </span>
         {items.map((item, i) => {
+          const columnCenter = (i + 0.5) / items.length;
           const content = (
             <>
               <span
                 className="chart-bar"
                 style={{ height: `${Math.max(0, (item.value / max) * 100)}%` }}
               />
-              <span className="chart-tooltip">
+              <span
+                className="chart-tooltip"
+                style={{ "--column-center": columnCenter } as CSSProperties}
+              >
                 {item.label}
                 <strong>{item.value.toLocaleString()}</strong>
                 {item.detail}
