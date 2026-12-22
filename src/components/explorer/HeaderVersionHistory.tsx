@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DINGO_NETWORK } from "../../lib/dingo/config";
 import {
   loadHeaderHistory,
   type HeaderHistoryProgress,
@@ -18,7 +19,9 @@ type Job = {
   error: string;
 };
 export function HeaderVersionHistory({ recent }: { recent: RecentBlock[] }) {
-  const [view, setView] = useState<"day" | "recent">("day");
+  const [view, setView] = useState<"day" | "recent">(
+    DINGO_NETWORK.id === "quantum-dingo" ? "recent" : "day",
+  );
   const [run, setRun] = useState(0);
   const [selection, setSelection] = useState<HeaderVersionSelection>({
     scope: { kind: "alternatives" },
