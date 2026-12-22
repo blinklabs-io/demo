@@ -4,14 +4,14 @@ import {
   isRouteErrorResponse,
   useRouteError,
 } from "react-router";
+import { isChunkLoadFailure } from "./lib/chunkLoadFailure";
 import { AppShell } from "./components/layout/AppShell";
 
 // This component is intentionally colocated with the route configuration.
 // eslint-disable-next-line react-refresh/only-export-components
 function RouteError() {
   const error = useRouteError();
-  const chunkFailed = error instanceof Error &&
-    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(error.message);
+  const chunkFailed = isChunkLoadFailure(error);
   const message = isRouteErrorResponse(error)
     ? `${error.status}: ${error.statusText}`
     : chunkFailed
