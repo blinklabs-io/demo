@@ -285,7 +285,8 @@ it("decodes authenticated live mainnet orders and rejects testnet copies", () =>
 });
 it("rejects unsupported mainnet lanes before a provider lookup", async () => {
   const resolve = vi.fn();
-  expect(() => assertKernelLane("two-way")).toThrow("one-way orders");
-  await expect(loadKernelPage("loan-active", "", undefined, { resolveUnspentOutputs: resolve } as unknown as DingoProvider)).rejects.toThrow("one-way orders");
+  expect(() => assertKernelLane("two-way")).toThrow("Aftermarket");
+  expect(() => assertKernelLane("aftermarket")).not.toThrow();
+  await expect(loadKernelPage("loan-active", "", undefined, { resolveUnspentOutputs: resolve } as unknown as DingoProvider)).rejects.toThrow("Aftermarket");
   expect(resolve).not.toHaveBeenCalled();
 });
