@@ -328,6 +328,17 @@ it("builds Mainnet Aftermarket spot listing and purchase with pinned scripts", a
     paymentDeposit: 5000000n,
   });
   expect(purchase.output.address().getNetworkId()).toBe(1);
+  const outputs = purchase.tx.body().outputs();
+  expect(
+    outputs.some(
+      (output) => output.address().toBech32() === f.writer.address.toBech32(),
+    ),
+  ).toBe(true);
+  const withdrawals = [...(purchase.tx.body().withdrawals()?.keys() ?? [])];
+  expect(withdrawals).toHaveLength(1);
+  expect(
+    Core.Address.fromBech32(withdrawals[0]).getNetworkId(),
+  ).toBe(Core.NetworkId.Mainnet);
 }, 30000);
 it("decodes authenticated live mainnet orders and rejects testnet copies", () => {
   for (const item of orderFixture.items) {
