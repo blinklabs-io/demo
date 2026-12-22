@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
@@ -86,5 +86,40 @@ it("does not show experience guides on unrelated path prefixes", async () => {
     expect(page.host.querySelector(".build-this")).toBeNull();
   } finally {
     await page.close();
+  }
+});
+
+it("keeps outlet state when navigating between routes rendering the same element", async () => {
+  window.scrollTo = vi.fn();
+  function Counter() {
+    const [n, setN] = useState(0);
+    return <button onClick={() => setN(n + 1)}>count {n}</button>;
+  }
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const router = createMemoryRouter(
+    [
+      {
+        element: <AppShell />,
+        children: [
+          { path: "wallet/markets", element: <Counter /> },
+          { path: "wallet/markets/:tab", element: <Counter /> },
+        ],
+      },
+    ],
+    { initialEntries: ["/wallet/markets"] },
+  );
+  try {
+    await act(async () => root.render(<RouterProvider router={router} />));
+    const button = () => host.querySelector("main button") as HTMLElement;
+    await act(async () => button().click());
+    expect(button().textContent).toBe("count 1");
+    await act(async () => router.navigate("/wallet/markets/lending"));
+    expect(button().textContent).toBe("count 1");
+  } finally {
+    await act(async () => root.unmount());
+    router.dispose();
+    host.remove();
   }
 });
