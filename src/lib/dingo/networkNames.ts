@@ -6,6 +6,8 @@ export function networkName(magic: number): string {
       return "Preprod";
     case 164:
       return "Musashi";
+    case 165:
+      return "Quantum Dingo";
     case 6:
       return "Dijkstra";
     case 3311:

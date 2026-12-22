@@ -86,7 +86,10 @@ The [faucet and wallet setup](https://quantum-dingo.uplc.dev/) provide test ADA
 and CIP-0206 wallet instructions. Its Discover view highlights the prototype's
 post-quantum signatures, block production, leader proofs, and governance keys.
 [Desktop](docs/screenshots/quantum-dingo-desktop.png) ·
-[Mobile](docs/screenshots/quantum-dingo-mobile.png).
+[Mobile](docs/screenshots/quantum-dingo-mobile.png). The transaction inspector
+decodes Dijkstra blocks and shows post-quantum witnesses:
+[Transaction desktop](docs/screenshots/quantum-dingo-transaction-desktop.png) ·
+[Transaction mobile](docs/screenshots/quantum-dingo-transaction-mobile.png).
 
 ## Indexed output history
 

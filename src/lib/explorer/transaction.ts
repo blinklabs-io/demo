@@ -61,22 +61,30 @@ export function readChainTransactionEnvelope(cbor: string) {
     throw new Error("Expected a complete transaction envelope.");
   if (reader.getBytesRemaining())
     throw new Error("Unexpected data after the transaction envelope.");
-  const validity =
-    items.length === 4
-      ? new Core.CborReader(Core.HexBlob(items[2])).readBoolean()
-      : true;
+  const dijkstraOrder =
+    items.length === 4 &&
+    new Core.CborReader(Core.HexBlob(items[2])).peekState() !==
+      Core.CborReaderState.Boolean;
+  const validityCbor = dijkstraOrder ? items[3] : items[2];
+  const validity = items.length === 4
+    ? new Core.CborReader(Core.HexBlob(validityCbor)).readBoolean()
+    : true;
+  const auxiliaryCbor = dijkstraOrder ? items[2] : items.at(-1)!;
   return {
     bodyCbor: items[0],
     witnessCbor: items[1],
-    auxiliaryCbor: items.at(-1)!,
+    auxiliaryCbor,
     validity,
     bodyBytes: items[0].length / 2,
     witnessBytes: items[1].length / 2,
+    normalizedCbor: dijkstraOrder
+      ? `84${items[0]}${items[1]}${items[3]}${items[2]}`
+      : cbor,
   };
 }
 export function inspectChainTransaction(cbor: string, hash: string) {
   const envelope = readChainTransactionEnvelope(cbor);
-  const tx = Core.Transaction.fromCbor(Core.TxCBOR(cbor));
+  const tx = Core.Transaction.fromCbor(Core.TxCBOR(envelope.normalizedCbor));
   if (tx.getId() !== hash.toLowerCase())
     throw new Error(
       "Transaction CBOR does not match the requested transaction ID.",
@@ -98,13 +106,22 @@ export function inspectChainTransaction(cbor: string, hash: string) {
     throw new Error("Transaction auxiliary data does not match the body hash.");
   const totalBytes = cbor.length / 2;
   const signatures = (witness.vkeys()?.values() ?? []).map((w) => {
-    const key = Core.Ed25519PublicKey.fromHex(w.vkey());
+    const keyCbor = w.vkey();
+    const signatureCbor = w.signature();
+    if (keyCbor.length !== 64 || signatureCbor.length !== 128)
+      return {
+        key: keyCbor,
+        hash: null,
+        signature: signatureCbor,
+        valid: null,
+      };
+    const key = Core.Ed25519PublicKey.fromHex(keyCbor);
     return {
-      key: w.vkey(),
+      key: keyCbor,
       hash: key.hash().hex(),
-      signature: w.signature(),
+      signature: signatureCbor,
       valid: key.verify(
-        Core.Ed25519Signature.fromHex(w.signature()),
+        Core.Ed25519Signature.fromHex(signatureCbor),
         Core.HexBlob(tx.getId()),
       ),
     };

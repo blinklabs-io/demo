@@ -27,6 +27,7 @@ describe("transaction envelopes", () => {
       validity: false,
       bodyBytes: metadataBody().length / 2,
       witnessBytes: witnesses.length / 2,
+      normalizedCbor: cbor,
     });
     const tx = Core.Transaction.fromCbor(Core.TxCBOR(cbor));
     expect(inspectChainTransaction(cbor, String(tx.getId())).tx.isValid()).toBe(
@@ -41,6 +42,20 @@ describe("transaction envelopes", () => {
       validity: true,
       auxiliaryCbor: auxiliary,
     });
+  });
+
+  it("decodes a Dijkstra envelope with a post-quantum key witness", () => {
+    const key = `01000101${"00".repeat(1312)}`;
+    const signature = `01000102${"00".repeat(2420)}`;
+    const pqWitness = `a1008182590524${key}590978${signature}`;
+    const cbor = `84${body}${pqWitness}f6f5`;
+    const normalized = `84${body}${pqWitness}f5f6`;
+    const hash = String(Core.Transaction.fromCbor(Core.TxCBOR(normalized)).getId());
+    expect(readChainTransactionEnvelope(cbor).normalizedCbor).toBe(normalized);
+    const inspection = inspectChainTransaction(cbor, hash);
+    expect(inspection.signatures).toEqual([{
+      key, signature, hash: null, valid: null,
+    }]);
   });
 
   it("rejects trailing bytes even when the body hash still matches", () => {

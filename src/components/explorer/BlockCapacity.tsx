@@ -7,6 +7,7 @@ import {
 } from "../../lib/explorer/blockCapacity";
 import { QueryState } from "./QueryState";
 import { Gauge, Meter } from "./Visuals";
+import { DINGO_NETWORK } from "../../lib/dingo/config";
 
 interface Parameters {
   max_block_size: number;
@@ -65,7 +66,7 @@ export function BlockCapacity({
   }
   return (
     <>
-      {units.data?.rankingBody && (
+      {DINGO_NETWORK.id === "musashi" && units.data?.rankingBody && (
         <p className="tool-help">
           Ranking-block body resources. Endorser Block execution is excluded;
           its transactions appear in the block's transaction list.

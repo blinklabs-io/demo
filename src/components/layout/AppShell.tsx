@@ -118,7 +118,7 @@ export function AppShell() {
         {section && (
           <div className="section-nav">
             <nav aria-label={section.label}>
-              {section.items.map((item) => {
+              {section.items.filter((item) => DINGO_NETWORK.id !== "quantum-dingo" || item.to !== "/explorer/leios").map((item) => {
                 const { to, label, matches } = item;
                 return (
                   <Link
