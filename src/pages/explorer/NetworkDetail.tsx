@@ -253,7 +253,9 @@ export default function NetworkDetail() {
                 {(eras ?? []).map((era, index) => (
                   <tr key={index}>
                     <td className="table-strong">
-                      <EraName epoch={era.start.epoch} />
+                      {era.end && era.start.slot === era.end.slot && era.start.time === era.end.time
+                        ? "Skipped"
+                        : <EraName epoch={era.start.epoch} />}
                     </td>
                     <td>
                       <time

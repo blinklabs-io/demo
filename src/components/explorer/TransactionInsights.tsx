@@ -629,7 +629,8 @@ function Execution({
 }
 function Signing({ inspection }: { inspection: TransactionInspection }) {
   const declared = inspection.body.requiredSigners()?.toCore() ?? [],
-    valid = inspection.signatures.filter((s) => s.valid).length;
+    valid = inspection.signatures.filter((s) => s.valid === true).length,
+    unchecked = inspection.signatures.filter((s) => s.valid === null).length;
   return (
     <Panel title="Signatures">
       <div className="ti-signing-summary">
@@ -640,9 +641,12 @@ function Signing({ inspection }: { inspection: TransactionInspection }) {
         <div>
           <h3>
             {valid} {valid === 1 ? "signature" : "signatures"} verified
+            {unchecked > 0 && ` · ${unchecked} post-quantum ${unchecked === 1 ? "witness" : "witnesses"} not checked`}
           </h3>
           <p className="ti-note">
-            Ed25519 signatures checked against this transaction’s body hash.
+            Ed25519 signatures are checked against this transaction’s body hash.
+            {unchecked > 0 && " Post-quantum witness bytes are shown below; this browser does not verify them."}
+            {" "}
             Explicit required signers are only one part of the ledger’s
             authorization rules.
           </p>
@@ -659,11 +663,11 @@ function Signing({ inspection }: { inspection: TransactionInspection }) {
           <details key={s.key}>
             <summary>
               <span className={`ti-signature-state ${s.valid ? "valid" : ""}`}>
-                {s.valid ? <><Icon name="check" size={16} /> Valid</> : "! Invalid"}
+                {s.valid === true ? <><Icon name="check" size={16} /> Valid</> : s.valid === false ? "! Invalid" : "Not checked"}
               </span>
-              <code>{s.hash}</code>
+              <code>{s.hash ?? "Post-quantum key"}</code>
               <span>
-                {declared.includes(s.hash)
+                {s.hash && declared.includes(s.hash)
                   ? "Explicitly required"
                   : "Key witness"}
               </span>

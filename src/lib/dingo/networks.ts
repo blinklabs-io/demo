@@ -4,6 +4,7 @@ export const DINGO_NETWORKS = {
   preview: { id: "preview", label: "Preview", networkMagic: 2 },
   preprod: { id: "preprod", label: "Preprod", networkMagic: 1 },
   musashi: { id: "musashi", label: "Musashi", networkMagic: 164 },
+  "quantum-dingo": { id: "quantum-dingo", label: "Quantum Dingo", networkMagic: 165 },
   dijkstra: { id: "dijkstra", label: "Dijkstra", networkMagic: 6 },
   "prime-testnet": { id: "prime-testnet", label: "Prime Testnet", networkMagic: 3311 },
   "prime-mainnet": { id: "prime-mainnet", label: "Prime Mainnet", networkMagic: 764824073 },
@@ -17,7 +18,7 @@ export function urlDingoNetwork(search: string): DingoNetworkId | null {
   if (!values.length) return null;
   if (values.length !== 1 || !isDingoNetworkId(values[0]))
     throw new Error(
-      "Choose a valid network in the URL: mainnet, preview, preprod, musashi, dijkstra, prime-testnet, or prime-mainnet.",
+      "Choose a valid network in the URL: mainnet, preview, preprod, musashi, quantum-dingo, dijkstra, prime-testnet, or prime-mainnet.",
     );
   return values[0];
 }

@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Core } from "@blaze-cardano/sdk";
+import { readChainTransactionEnvelope } from "../../lib/explorer/transaction";
 import { Link } from "../NetworkLink";
 import { fraction } from "../../lib/chain/geometry";
 import { formatNativeCoin, shortenHash, formatAddress , nativeTicker } from "../../lib/format";
@@ -80,7 +81,8 @@ export function TransactionFlow({
   const parsed = useMemo(() => {
     if (!cbor) return null;
     try {
-      const tx = Core.Transaction.fromCbor(Core.TxCBOR(cbor));
+      const envelope = readChainTransactionEnvelope(cbor);
+      const tx = Core.Transaction.fromCbor(Core.TxCBOR(envelope.normalizedCbor));
       if (tx.getId() !== summary.hash)
         throw new Error("Transaction CBOR hash mismatch.");
       return { body: tx.body() };
