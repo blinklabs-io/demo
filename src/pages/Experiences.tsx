@@ -209,7 +209,7 @@ export default function Experiences() {
             <a href="#live-block">Look inside a recent block</a>
           </div>
         </div>
-        {recent.data && DINGO_NETWORK.id !== "quantum-dingo" && (
+        {recent.data && (
           <Suspense fallback={null}>
             <ChainScene blocks={recent.data.blocks.slice(0, 10)} />
           </Suspense>

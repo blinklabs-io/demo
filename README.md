@@ -90,6 +90,9 @@ post-quantum signatures, block production, leader proofs, and governance keys.
 decodes Dijkstra blocks and shows post-quantum witnesses:
 [Transaction desktop](docs/screenshots/quantum-dingo-transaction-desktop.png) ·
 [Transaction mobile](docs/screenshots/quantum-dingo-transaction-mobile.png).
+The Discover hero shows recent blocks on
+[desktop](docs/screenshots/quantum-hero-desktop.png) and
+[mobile](docs/screenshots/quantum-hero-mobile.png).
 
 ## Indexed output history
 
