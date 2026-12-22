@@ -111,8 +111,8 @@ function credential(hash: string) {
 }
 export function plutusAddress(address: Core.Address) {
   const { paymentPart, delegationPart } = address.getProps();
-  if (address.getNetworkId() !== 0 || !paymentPart)
-    throw new Error("Use a testnet payment address.");
+  if (address.getNetworkId() !== KERNEL_NETWORK_ID || !paymentPart)
+    throw new Error("Use a payment address on the selected network.");
   const cred = (part: typeof paymentPart) =>
     pd.con(part.type, [pd.bytes(part.hash)]);
   return pd.con(0, [

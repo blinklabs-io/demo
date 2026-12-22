@@ -2,7 +2,7 @@ import { positionBeacons } from "./beacons";
 import { Core } from "@blaze-cardano/sdk";
 import { pd, assetUnit, type KernelAsset } from "./actions";
 import { kernelRecord, type KernelRecord } from "./markets";
-import { KERNEL_LANES, KERNEL_OBSERVERS, type KernelLane } from "./protocol";
+import { KERNEL_LANES, KERNEL_OBSERVERS, KERNEL_NETWORK_ID, type KernelLane } from "./protocol";
 export type KernelLifecycle =
   | {
       kind: "loan-accrue";
@@ -99,7 +99,7 @@ function paymentAddress(data: Core.PlutusData) {
   const paymentCred = toCredential(payment),
     option = stake.asConstrPlutusData();
   if (option?.getAlternative() === 1n)
-    return Core.addressFromCredential(0, paymentCred);
+    return Core.addressFromCredential(KERNEL_NETWORK_ID, paymentCred);
   const referenced = fields(stake)[0];
   if (referenced.asConstrPlutusData()?.getAlternative() === 1n) {
     const [slot, tx, cert] = fields(referenced).map(integer);
@@ -109,7 +109,7 @@ function paymentAddress(data: Core.PlutusData) {
     )
       throw new Error("Pointer indices exceed the SDK integer range.");
     return Core.Cardano.PointerAddress.fromCredentials(
-      0,
+      KERNEL_NETWORK_ID,
       paymentCred.toCore(),
       {
         slot,
@@ -119,7 +119,7 @@ function paymentAddress(data: Core.PlutusData) {
     ).toAddress();
   }
   return Core.addressFromCredentials(
-    0,
+    KERNEL_NETWORK_ID,
     paymentCred,
     toCredential(fields(referenced)[0]),
   );

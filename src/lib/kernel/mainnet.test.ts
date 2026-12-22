@@ -15,13 +15,12 @@ import {
 import referenceFixture from "./mainnet-refs.fixture.json";
 import orderFixture from "./mainnet-orders.fixture.json";
 import { loadKernelPage } from "./markets";
-import { assertKernelLane } from "./protocol";
+import { assertKernelLane, KERNEL_OBSERVERS, kernelDeployment } from "./protocol";
 import { ADA } from "./actions";
 import { kernelRecord } from "./markets";
 import {
   phaseTwoParams,
-
-
+  phaseTwoScripts,
 } from "./phaseTwo.fixture";
 vi.mock("../dingo/config", () => ({
   DINGO_NETWORK: { id: "mainnet", label: "Mainnet", networkMagic: 764824073 },
@@ -159,6 +158,45 @@ async function fixture() {
     const utxo = new Core.TransactionUnspentOutput(new Core.TransactionInput(Core.TransactionId(Buffer.from(ref.txoRef.hash, "base64").toString("hex")), BigInt(ref.txoRef.index ?? 0)), output);
     ledger.ledger.set(point(utxo.input()), utxo);
   }
+  const deployment = kernelDeployment("aftermarket");
+  const scripts = new Map(
+    Object.values(phaseTwoScripts.aftermarket).map((script) => [
+      script.hash,
+      script.code,
+    ]),
+  );
+  for (const ref of [
+    ...deployment.references,
+    {
+      hash: KERNEL_OBSERVERS.aftermarket.ref,
+      index: 0,
+      hashScript: KERNEL_OBSERVERS.aftermarket.hash,
+    },
+  ]) {
+    const code = scripts.get(ref.hashScript);
+    if (!code) throw new Error("Missing published Aftermarket script");
+    const output = new Core.TransactionOutput(
+      Core.addressFromCredential(
+        1,
+        Core.Credential.fromCore({
+          type: Core.CredentialType.KeyHash,
+          hash: Core.Hash28ByteBase16("55".repeat(28)),
+        }),
+      ),
+      new Core.Value(50000000n),
+    );
+    output.setScriptRef(
+      Core.Script.newPlutusV2Script(
+        new Core.PlutusV2Script(Core.HexBlob(code)),
+      ),
+    );
+    expect(output.scriptRef()!.hash()).toBe(ref.hashScript);
+    const utxo = new Core.TransactionUnspentOutput(
+      new Core.TransactionInput(Core.TransactionId(ref.hash), BigInt(ref.index)),
+      output,
+    );
+    ledger.ledger.set(point(utxo.input()), utxo);
+  }
   const wallets = new Map<
     Cip30WalletApi,
     Awaited<ReturnType<typeof getBlaze>>
@@ -272,6 +310,24 @@ it("executes mainnet CardanoSwaps creation, partial fill, and owner cancellation
   expect(fill.output.amount().coin() - created.output.amount().coin()).toBe(2333334n);
   f.ledger.apply(fill);
   await f.build(f.writer.api, { kind: "close-position", record: f.asRecord(fill, 0, "one-way") });
+}, 30000);
+it("builds Mainnet Aftermarket spot listing and purchase with pinned scripts", async () => {
+  const f = await fixture();
+  const sale = await f.build(f.writer.api, {
+    kind: "spot-sale",
+    nft,
+    price: 10000000n,
+    deposit: 5000000n,
+  });
+  expect(sale.output.address().getNetworkId()).toBe(1);
+  f.ledger.apply(sale);
+  const listing = f.asRecord(sale, 0, "aftermarket");
+  const purchase = await f.build(f.borrower.api, {
+    kind: "spot-purchase",
+    record: listing,
+    paymentDeposit: 5000000n,
+  });
+  expect(purchase.output.address().getNetworkId()).toBe(1);
 }, 30000);
 it("decodes authenticated live mainnet orders and rejects testnet copies", () => {
   for (const item of orderFixture.items) {
