@@ -74,6 +74,9 @@
   background: var(--surface-1);
   overflow: hidden;
 }
+.data-panel:has(.chart-tooltip) {
+  overflow: visible;
+}
 .panel-heading {
   display: flex;
   flex-wrap: wrap;
@@ -274,6 +277,7 @@
   align-items: flex-end;
   gap: 4px;
   height: 180px;
+  container-type: inline-size;
   border-bottom: 1px solid var(--line-strong);
   background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
@@ -300,6 +304,10 @@
 }
 .chart-tooltip {
   position: absolute;
+  --tooltip-shift: max(
+    calc(var(--column-center) * -100cqw),
+    min(-50%, calc((1 - var(--column-center)) * 100cqw - 100%))
+  );
   bottom: calc(100% + 8px);
   left: 50%;
   z-index: 10;
@@ -314,7 +322,7 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transform: translateX(-50%) scale(0.95);
+  transform: translateX(var(--tooltip-shift)) scale(0.95);
   transform-origin: bottom center;
   transition:
     opacity 160ms var(--ease-out),
@@ -328,7 +336,7 @@
 .chart-column:hover .chart-tooltip,
 .chart-column:focus-visible .chart-tooltip {
   opacity: 1;
-  transform: translateX(-50%);
+  transform: translateX(var(--tooltip-shift));
 }
 .chart-axis {
   display: flex;
@@ -1300,7 +1308,7 @@
   cursor: default;
 }
 .experience-primary,
-.workspace-main .wallet-welcome .visual-empty button,
+.workspace-main .wallet-welcome .visual-empty :not([popover]) > button,
 .workspace-main button.tool-primary,
 .wallet-form-card button[type="submit"],
 .swap-workbench .wallet-form-card > button:last-of-type,
@@ -1320,7 +1328,7 @@
   font-weight: 600;
 }
 .experience-primary:not(:disabled):hover,
-.workspace-main .wallet-welcome .visual-empty button:not(:disabled):hover,
+.workspace-main .wallet-welcome .visual-empty :not([popover]) > button:not(:disabled):hover,
 .workspace-main button.tool-primary:not(:disabled):hover,
 .wallet-form-card button[type="submit"]:not(:disabled):hover,
 .swap-workbench .wallet-form-card > button:last-of-type:not(:disabled):hover,
