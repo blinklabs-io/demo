@@ -99,8 +99,18 @@ export default function ChainScene({ blocks }: { blocks: ChainBlock[] }) {
         ))}
       </ol>
       <p id={caption} className="chain-scene-caption">
-        The last {blocks.length} blocks, newest in teal, busier ones tinted. Height is block size,
-        each layer is a transaction (up to 10 shown).
+        {failed ? (
+          <>
+            The last {blocks.length} blocks. Wider bars are larger blocks; each
+            label shows its transaction count.
+          </>
+        ) : (
+          <>
+            The last {blocks.length} blocks, newest in teal, busier ones
+            tinted. Height is block size, each layer is a transaction (up to 10
+            shown).
+          </>
+        )}
       </p>
     </div>
   );
