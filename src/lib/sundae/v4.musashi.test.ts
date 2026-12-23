@@ -34,36 +34,36 @@ beforeAll(async () => {
 
 it("selects the official Musashi V4 deployment", () => {
   expect(V4_DEPLOYMENT).toEqual({
-    pool: "d7f5a4cf8d68763d23dd7c80de1a066b0951759311ce2a3f86229549",
-    order: "7074e9a8d0038e6d83feda216c387ac945cd18c7e972e2fbae561922",
-    settings: "ba07bb3dbbb0125fbb0d3b33a34e941104488651dc61785e760acffd",
+    pool: "907aea972cc4ffc9fb8e762f924fdfc1e35167679a7cfc0a3c26c417",
+    order: "5cb938952c1ff5dfe561fda868457334af6a2d6afb1e3bba780e0cc2",
+    settings: "8a5905f083c5b840e58c99641c96c3633e27011f313072bb84b0b107",
     settingsPolicy:
-      "086e2b20c7fcff8ce7ef27a04d245f18d91c5df2cab4a97ebe37e98d",
+      "259abcecf728bba9a92f0d10e3a7818c40fbb3b8310c68b5b4d1004d",
     poolPolicy:
-      "12b552e4e713c1451657a7e5d51fb43d40aa8ec2dcd1f6ced86704e7",
-    basic: "b5d62530a3e7676212968962aed565ec66b8da1f53f2ab9bbbbfcb69",
-    fee: "69de4abcbc229433cda0ad1525d57bbbd69c440e7ede14d09610febd",
+      "1ee3de994ccc37911e5b46bb6317089aebd5c41d5f5cadf2ed8b8b06",
+    basic: "86623dbeddaa4465eaf71d9307c87ecfbeac85e7e1bec2bf2501b4df",
+    fee: "1154e15458e45415e071559a6474a7442ec85ac7cc92a366f55e7014",
     constantProduct:
-      "1178b68f197b5fb6ce626edda82722d01d05d0fe8f49d54aa0d5ec3b",
+      "52632b6a310514f3fc33c33554a9152b8a88ae5bf49f9ad127a3c3d9",
     constantSum:
-      "cd2d5656f170b6bef6b4c70e5814be21e33161e23bf3b7627fb0c18d",
-    stableswap: "",
+      "08aae2f035054b597a9e1e02eed3cddd0f97c3444e71d54b7715c807",
+    stableswap: "510e92f2984ba9cfc66be12719422a9731a6fd6bed4306aeccf7d92d",
     feeToken:
-      "0020128fca9286ff1fbd16cf4ad458e149d4f67de43eb5a4cf6613d9d8a81aed",
+      "003331dc3030c5a26bad0f2b97144dcd9967b704dfa0a447e7f54c5a3b19196c",
   });
   expect(MUSASHI_SUNDAE_V4_REFERENCES.map(([key, , hash]) => [key, hash]))
     .toEqual([
       [
         "order.spend",
-        "f62f8d3c8c9f6ed4b2c92200cce2af751508e0356c0364f36bdee7ee6008bb5b",
+        "b1661f6fbd2b689172390a66b122be1a15a576eb083ba0ba2195ffc5c6daaa85",
       ],
       [
         "basic_order.withdraw",
-        "49b7b9b387144ec347a65b2bf19e7af4babdb9b1c596866c0e522892fda1dd21",
+        "9437ada386ef2db3d3355dc9ff28605cbbba59ed90be8d6b8ebc6b2bc309d17c",
       ],
       [
         "fee_constraint.withdraw",
-        "329436ece70399f461bcee3b9a3235e0854e2ddd362d62595c7e87747d0b0b01",
+        "6f2ea43f348986de85388f300f8f431bf8074d0817dac6dd0ee5cc9f18152b39",
       ],
     ]);
   expect(assertSundaeV4Network).not.toThrow();
