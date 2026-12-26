@@ -45,7 +45,7 @@ export function decodeAquariumAddress(data: Core.PlutusData) {
 }
 export function encodeAquariumAddress(address: Core.Address) {
   const { paymentPart, delegationPart } = address.getProps();
-  if (address.getNetworkId() !== 1 || !paymentPart) throw new Error("Use a Mainnet payment address.");
+  if (address.getNetworkId() !== 1 || !paymentPart || (!address.asBase() && !address.asEnterprise())) throw new Error("Use a Mainnet base or enterprise payment address.");
   const cred = (part: Parameters<typeof Core.Credential.fromCore>[0]) => pd.con(part.type, [pd.bytes(String(part.hash))]);
   const stake = delegationPart ? pd.con(0, [pd.con(0, [cred(delegationPart)])]) : pd.con(1);
   return pd.con(0, [cred(paymentPart), stake]);
