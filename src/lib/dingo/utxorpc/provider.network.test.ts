@@ -38,11 +38,13 @@ it("checks selected genesis before submitting any transaction bytes", async () =
   const submit = vi
     .spyOn(provider.submitClient, "submitTx")
     .mockRejectedValue(new Error("Unexpected submission"));
+  const onSubmitAttempt = vi.fn();
   const tx = Core.Transaction.fromCbor(Core.TxCBOR("84a3008001800200a0f5f6"));
-  await expect(provider.postTransactionToChain(tx)).rejects.toThrow(
+  await expect(provider.postTransactionToChain(tx, undefined, onSubmitAttempt)).rejects.toThrow(
     "requires Preprod",
   );
   expect(submit).not.toHaveBeenCalled();
+  expect(onSubmitAttempt).not.toHaveBeenCalled();
   genesis.mockResolvedValue({ networkMagic: 1 } as Awaited<
     ReturnType<typeof provider.queryClient.readGenesis>
   >);
@@ -51,8 +53,9 @@ it("checks selected genesis before submitting any transaction bytes", async () =
       Number.parseInt(byte, 16),
     ),
   );
-  await expect(provider.postTransactionToChain(tx)).resolves.toBe(tx.getId());
+  await expect(provider.postTransactionToChain(tx, undefined, onSubmitAttempt)).resolves.toBe(tx.getId());
   expect(submit).toHaveBeenCalledOnce();
+  expect(onSubmitAttempt).toHaveBeenCalledOnce();
   const { useSubmissionStore } = await import("../../../stores/submissionStore");
   expect(useSubmissionStore.getState().receipts.get(tx.getId())).toMatchObject({ hash: tx.getId(), network: "preprod" });
 });

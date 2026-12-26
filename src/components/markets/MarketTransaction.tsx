@@ -22,6 +22,8 @@ import "./markets.css";
 export type MarketTracking = {
   hash: string;
   submitted: (hash: string) => void;
+  unknown?: boolean;
+  trackUnknown?: (hash: string) => void;
 };
 
 export function MarketTransaction<T extends { tx: Core.Transaction }>({
@@ -34,6 +36,7 @@ export function MarketTransaction<T extends { tx: Core.Transaction }>({
   reviewDetails,
   review,
   tracking,
+  submissionIdOnError,
   onBusy,
 }: {
   onBusy?: (busy: boolean) => void;
@@ -44,6 +47,7 @@ export function MarketTransaction<T extends { tx: Core.Transaction }>({
   reviewDetails?: (draft: T) => React.ReactNode;
   review?: (draft: T) => React.ReactNode;
   tracking: MarketTracking;
+  submissionIdOnError?: (cause: unknown) => string | undefined;
   prepare: (api: Cip30WalletApi, assertCurrent: () => void) => Promise<T>;
   submit: (
     draft: T,
@@ -152,8 +156,13 @@ export function MarketTransaction<T extends { tx: Core.Transaction }>({
       setDraft(null);
       void useWalletStore.getState().refreshBalance();
     } catch (cause) {
+      const unknownId = submissionIdOnError?.(cause);
+      if (unknownId) tracking.trackUnknown?.(unknownId);
       try {
         assertCurrent();
+        if (unknownId) {
+          setDraft(null);
+        }
         setError(
           cause instanceof Error
             ? cause.message
@@ -300,9 +309,14 @@ export function MarketConfirmation({ tracking, resetLabel = "Start a new transac
             ? "Transaction failed on chain"
             : confirmation.error
               ? "Confirmation unavailable"
+            : tracking.unknown
+              ? "Submission status unknown · checking chain"
               : "Submitted · waiting for inclusion"}
       </strong>
       <Link to={`/explorer/tx/${tracking.hash}`}>View transaction</Link>
+      {tracking.unknown && !confirmation.data && !failed && (
+        <p>Dingo did not confirm submission. Check this transaction before placing another order.</p>
+      )}
       {confirmation.error && <p>{confirmation.error.message}</p>}
       {confirmation.error && !failed && (
         <button onClick={() => void confirmation.refetch()}>

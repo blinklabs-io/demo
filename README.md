@@ -398,6 +398,26 @@ transaction contents, validity, and input availability are checked around signin
 [Cancellation desktop](docs/screenshots/splashcancel1440.png) ·
 [Cancellation mobile](docs/screenshots/splashcancel390.png).
 
+## Bodega mainnet prediction markets
+
+Open `/wallet/bodega?network=mainnet` to browse Bodega V3 market state, buy or
+sell outcome shares, and submit winning shares for a reward claim. The market
+list joins project info and prediction outputs by their on-chain seed reference.
+Transaction metadata supplies full event titles where available; the market ID,
+deadline, outcome tokens, prices, and oracle result come from chain data.
+
+Trading uses the market's liquidity parameter and current share totals to quote
+the LMSR price. The form shows the outcome, quantity, fee, and value committed
+to the position contract. A licensed batcher executes the order after submission.
+The draft rechecks the market state, oracle result, wallet identity, funding
+inputs, and signed transaction before submission. All chain reads, evaluation,
+and submission use Dingo; no Bodega service API is called.
+
+[Desktop](docs/screenshots/bodega-desktop.png) ·
+[Mobile](docs/screenshots/bodega-mobile.png) ·
+[Sell](docs/screenshots/bodega-sell.png) ·
+[Claim](docs/screenshots/bodega-claim.png).
+
 ## MuesliSwap Mainnet limit orders
 
 Open `/wallet/muesli?network=mainnet` to browse the active V2 order book in
