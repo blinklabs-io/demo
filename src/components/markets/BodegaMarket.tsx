@@ -104,7 +104,15 @@ function BodegaMainnet() {
           {mode === "claim" && <p>A claim locks the winning shares and {marketAmount(market.envelope + 700000n, "lovelace")} at the position contract.</p>}
           {mode !== "claim" && <p>Prices come from the latest market state. A licensed batcher processes orders later; market movement can prevent an order from filling at its quoted price.</p>}
           {error && !resolution.isPending && <p role="alert">{error}</p>}
-          <MarketTransaction draftKey={JSON.stringify([market.key, market.infoPoint, market.predictionPoint, mode, side, quantity, price.toString()])} ready={ready} title={`Review Bodega ${mode} transaction`} tracking={tracking} submissionIdOnError={(cause) => cause instanceof BodegaSubmissionUnknown ? cause.hash : undefined} prepare={(api, guard) => { if (!action) throw new Error("Choose a valid Bodega action."); return prepareBodegaAction(api, action, guard); }} submit={(draft, api, guard) => submitBodegaAction(api, draft, guard)} />
+          <MarketTransaction draftKey={JSON.stringify([market.key, market.infoPoint, market.predictionPoint, mode, side, quantity, price.toString()])} ready={ready} title={`Review Bodega ${mode} transaction`} tracking={tracking} submissionIdOnError={(cause) => cause instanceof BodegaSubmissionUnknown ? cause.hash : undefined} prepare={async (api, guard) => {
+            if (!action) throw new Error("Choose a valid Bodega action.");
+            try {
+              return await prepareBodegaAction(api, action, guard);
+            } catch (cause) {
+              void client.invalidateQueries({ queryKey: ["dingo", "markets", "bodega"] });
+              throw cause;
+            }
+          }} submit={(draft, api, guard) => submitBodegaAction(api, draft, guard)} />
         </> : <p>Select a market to inspect its on-chain state.</p>}
       </section>
     </div>
