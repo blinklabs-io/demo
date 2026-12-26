@@ -436,6 +436,28 @@ submission use Dingo alone.
 [Desktop](docs/screenshots/muesli-orders-desktop.png) ·
 [Mobile](docs/screenshots/muesli-orders-mobile.png).
 
+## Snek.fun Mainnet orders
+
+Open `/wallet/snek?network=mainnet` to browse live Snek.fun bonding-curve
+pools through Dingo. A Mainnet base wallet can place an exact-input buy or
+sell order into the per-user order script address, inspect its pending orders,
+and cancel an unspent order. Pool and order datums, escrow values, script hashes,
+and the cancellation reference script are checked against Dingo chain data.
+The wallet reviews and signs each transaction; Dingo evaluates and submits it.
+
+Buy orders spend at least 1 ADA. Orders reserve 2.6 ADA for batcher execution
+and return ADA, and expire after 30 minutes. The trader enters a minimum token
+or ADA output that is recorded in the order datum. The demo shows the exact
+input and minimum output rather than computing a bonding-curve quote. If a pool
+changes before signing, review a new order.
+Token quantities are entered in base units. Graduated pools trade on Splash
+and are outside this order screen.
+
+Screenshots: [Buy](docs/screenshots/snek-mainnet-buy.png) ·
+[Sell](docs/screenshots/snek-mainnet-sell.png) ·
+[My orders](docs/screenshots/snek-mainnet-orders.png) ·
+[Mobile](docs/screenshots/snek-mainnet-mobile.png).
+
 ## Dano mainnet concentrated-liquidity swaps
 
 Open `/wallet/dano?network=mainnet` to inspect live CLMM pools and swap native

@@ -42,3 +42,4 @@ export const SplashMarket = lazy(() => import("./components/markets/SplashMarket
 export const BodegaMarket = lazy(() => import("./components/markets/BodegaMarket").then((module) => ({ default: module.BodegaMarket })));
 export const MuesliMarket = lazy(() => import("./components/markets/MuesliMarket").then((module) => ({ default: module.MuesliMarket })));
 export const AquariumMarket = lazy(() => import("./components/markets/AquariumMarket").then((module) => ({ default: module.AquariumMarket })));
+export const SnekMarket = lazy(() => import("./components/markets/SnekMarket").then((module) => ({ default: module.SnekMarket })));
