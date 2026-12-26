@@ -2,6 +2,7 @@ import { Core } from "@blaze-cardano/sdk";
 import { blockfrostFetch } from "../dingo/blockfrost";
 import { DINGO_NETWORK } from "../dingo/config";
 import { bytesToHex } from "../dingo/utxorpc/bytes";
+import { parseOutpoint, readScriptOutpoint } from "../dingo/ownedScriptOutputs";
 
 // V3 protocol config 1, identified by its on-chain authentication NFTs.
 const AUTH_POLICY = "cca8aa92d4d48d49f4b0e479320389c8315bbeafcd835965a479a74a";
@@ -108,12 +109,21 @@ export async function readBodegaMarkets(signal?: AbortSignal): Promise<BodegaMar
     byKey.set(key, prediction);
   }
   const markets = infos.map((info): BodegaMarket => {
-    if (!holdsOne(info, INFO_ASSET)) throw new Error("Bodega market authentication NFT is invalid.");
-    const data = parseDatum(info, 17);
-    const key = marketKey(data[0]);
+    const key = marketKey(parseDatum(info, 17)[0]);
     const prediction = byKey.get(key);
     if (!prediction) throw new Error(`Bodega prediction ${key} is unavailable.`);
+    return decodeBodegaMarket(info, prediction);
+  });
+  return markets.sort((a, b) => b.deadline - a.deadline || a.key.localeCompare(b.key));
+}
+
+function decodeBodegaMarket(info: Output, prediction: Output): BodegaMarket {
+    if (!holdsOne(info, INFO_ASSET)) throw new Error("Bodega market authentication NFT is invalid.");
+    if (!holdsOne(prediction, PREDICTION_ASSET)) throw new Error("Bodega prediction authentication NFT is invalid.");
+    const data = parseDatum(info, 17);
+    const key = marketKey(data[0]);
     const state = parseDatum(prediction, 7);
+    if (marketKey(state[0]) !== key) throw new Error("Bodega market configuration and state do not match.");
     const deadline = integer(data[4]);
     if (deadline < 0n || deadline > BigInt(Number.MAX_SAFE_INTEGER))
       throw new Error(`Bodega market ${key} has an invalid deadline.`);
@@ -146,8 +156,34 @@ export async function readBodegaMarkets(signal?: AbortSignal): Promise<BodegaMar
       shares,
       prices,
     };
-  });
-  return markets.sort((a, b) => b.deadline - a.deadline || a.key.localeCompare(b.key));
+}
+
+function rpcOutput(utxo: Core.TransactionUnspentOutput): Output {
+  const output = utxo.output();
+  return {
+    tx_hash: String(utxo.input().transactionId()),
+    output_index: Number(utxo.input().index()),
+    amount: [
+      { unit: "lovelace", quantity: String(output.amount().coin()) },
+      ...[...(output.amount().multiasset() ?? [])].map(([unit, quantity]) => ({ unit: String(unit), quantity: String(quantity) })),
+    ],
+    inline_datum: output.datum()?.asInlineData()?.toCbor() ?? null,
+  };
+}
+
+export async function readBodegaMarketAt(infoPoint: string, predictionPoint: string): Promise<BodegaMarket> {
+  if (DINGO_NETWORK.id !== "mainnet") throw new Error("Bodega markets require Cardano Mainnet.");
+  const [infoUtxo, predictionUtxo] = await Promise.all([
+    readScriptOutpoint(parseOutpoint(infoPoint), "Bodega market configuration"),
+    readScriptOutpoint(parseOutpoint(predictionPoint), "Bodega market state"),
+  ]);
+  if (infoUtxo.output().address().toBech32() !== INFO_ADDRESS || predictionUtxo.output().address().toBech32() !== PREDICTION_ADDRESS)
+    throw new Error("Bodega market output address changed.");
+  const info = rpcOutput(infoUtxo), prediction = rpcOutput(predictionUtxo);
+  const key = marketKey(parseDatum(info, 17)[0]);
+  const predictionKey = marketKey(parseDatum(prediction, 7)[0]);
+  if (key !== predictionKey) throw new Error("Bodega market configuration and state do not match.");
+  return decodeBodegaMarket(info, prediction);
 }
 
 export function bodegaQuote(market: BodegaMarket, outcome: 0 | 1, quantity: bigint, action: "buy" | "sell") {
@@ -201,25 +237,30 @@ export async function readBodegaWinner(market: BodegaMarket, signal?: AbortSigna
 }
 
 export async function readBodegaTitles(markets: BodegaMarket[], signal?: AbortSignal) {
-  const entries = await Promise.all(markets.map(async (market) => {
-    try {
-      const records = await blockfrostFetch<{ label: string; json_metadata: unknown }[]>(
-        `/api/v0/txs/${market.infoPoint.split("#")[0]}/metadata`,
-        { signal },
-      );
-      const metadata = records.find((record) => record.label === "674")?.json_metadata;
-      if (!metadata || typeof metadata !== "object" || !("msg" in metadata))
-        return { key: market.key, title: "", error: "" };
-      const messages = metadata.msg;
-      const title = Array.isArray(messages) && typeof messages[0] === "string" &&
-        messages[0].startsWith("Bodega Market - ") && typeof messages[1] === "string"
-        ? messages[1].trim() : "";
-      return { key: market.key, title, error: "" };
-    } catch (cause) {
-      signal?.throwIfAborted();
-      return { key: market.key, title: "", error: cause instanceof Error ? cause.message : "Could not read market title." };
+  let next = 0;
+  const entries: { key: string; title: string; error: string }[] = new Array(markets.length);
+  async function worker() {
+    while (next < markets.length) {
+      const index = next++;
+      const market = markets[index];
+      try {
+        const records = await blockfrostFetch<{ label: string; json_metadata: unknown }[]>(
+          `/api/v0/txs/${market.infoPoint.split("#")[0]}/metadata`,
+          { signal },
+        );
+        const metadata = records.find((record) => record.label === "674")?.json_metadata;
+        const messages = metadata && typeof metadata === "object" && "msg" in metadata ? metadata.msg : undefined;
+        const title = Array.isArray(messages) && typeof messages[0] === "string" &&
+          messages[0].startsWith("Bodega Market - ") && typeof messages[1] === "string"
+          ? messages[1].trim() : "";
+        entries[index] = { key: market.key, title, error: "" };
+      } catch (cause) {
+        signal?.throwIfAborted();
+        entries[index] = { key: market.key, title: "", error: cause instanceof Error ? cause.message : "Could not read market title." };
+      }
     }
-  }));
+  }
+  await Promise.all(Array.from({ length: Math.min(2, markets.length) }, () => worker()));
   return {
     titles: Object.fromEntries(entries.filter((entry) => entry.title).map((entry) => [entry.key, entry.title])),
     errors: entries.filter((entry) => entry.error).map((entry) => `${entry.key}: ${entry.error}`),

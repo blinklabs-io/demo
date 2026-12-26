@@ -6,12 +6,20 @@ import { DINGO_NETWORK } from "../dingo/config";
 import { assertSignedWithKey } from "../dingo/signatureWitness";
 import { assertDingoTransactionBackends, assertTransactionNetwork, assertWalletSession } from "../dingo/walletSession";
 import { pd } from "../kernel/actions";
-import { bodegaQuote, readBodegaMarkets, readBodegaWinner, type BodegaMarket } from "./read";
+import { bodegaQuote, readBodegaMarketAt, readBodegaWinner, type BodegaMarket } from "./read";
 
 const BATCHER_FEE = 700000n;
 const POSITION_FEE = 200n;
 const MAX_QUANTITY = 9223372036854775807n;
-export type BodegaAction = { kind: "buy" | "sell" | "claim"; key: string; outcome: 0 | 1; quantity: bigint };
+export type BodegaAction = { kind: "buy" | "sell" | "claim"; key: string; infoPoint: string; predictionPoint: string; outcome: 0 | 1; quantity: bigint; displayedPrice: bigint };
+
+export class BodegaSubmissionUnknown extends Error {
+  readonly hash: string;
+  constructor(hash: string) {
+    super("Dingo did not confirm submission. This transaction may still reach Mainnet; check its status before creating another order.");
+    this.hash = hash;
+  }
+}
 
 async function mainnet() {
   if (DINGO_NETWORK.id !== "mainnet") throw new Error("Bodega markets require Cardano Mainnet.");
@@ -41,9 +49,9 @@ async function tipSlot(guard: () => void): Promise<number> {
 
 async function currentMarket(action: BodegaAction, guard: () => void): Promise<BodegaMarket> {
   const { key, outcome } = action;
-  const market = (await readBodegaMarkets()).find((item) => item.key === key);
+  const market = await readBodegaMarketAt(action.infoPoint, action.predictionPoint);
   guard();
-  if (!market) throw new Error("This Bodega market is no longer available.");
+  if (market.key !== key) throw new Error("This Bodega market no longer matches the selected order.");
   const winner = await readBodegaWinner(market);
   guard();
   const tip = await blockfrostFetch<{ time: number }>("/api/v0/blocks/latest");
@@ -81,6 +89,8 @@ export async function prepareBodegaAction(
   const [hash, index] = market.key.split("#");
   if (!/^[0-9a-f]{64}$/.test(hash) || !/^\d+$/.test(index)) throw new Error("Bodega market reference is invalid.");
   const price = action.kind === "claim" ? 0n : bodegaQuote(market, outcome, quantity, action.kind);
+  if (price !== action.displayedPrice)
+    throw new Error("The Bodega price changed. Refresh the market and review a new transaction.");
   const baseCost = price * quantity;
   const fee = action.kind === "buy" ? baseCost * (market.adminFee + POSITION_FEE) / 10000n : 0n;
   const coin = market.envelope + BATCHER_FEE + (action.kind === "buy" ? baseCost + fee : 0n);
@@ -167,5 +177,9 @@ export async function submitBodegaAction(api: Cip30WalletApi, draft: BodegaDraft
     throw new Error("Wallet changed the reviewed Bodega transaction.");
   for (const key of draft.keys) assertSignedWithKey(signed, key, "Wallet did not sign every Bodega funding key.");
   await assertTransactionNetwork(signed, guard, draft.blaze.provider);
-  return String(await draft.blaze.provider.postTransactionToChain(signed, guard));
+  try {
+    return String(await draft.blaze.provider.postTransactionToChain(signed, guard));
+  } catch {
+    throw new BodegaSubmissionUnknown(String(signed.getId()));
+  }
 }

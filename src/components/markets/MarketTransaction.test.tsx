@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import {
@@ -16,7 +16,7 @@ import {
 } from "../../lib/minswap/transactions";
 import { readTransactionConfirmation } from "../../lib/dingo/transactionConfirmation";
 import { useWalletStore } from "../../stores/walletStore";
-import { MarketTransaction } from "./MarketTransaction";
+import { MarketConfirmation, MarketTransaction } from "./MarketTransaction";
 import { MinswapMarket } from "./MinswapMarket";
 
 const boundary = vi.hoisted(() => ({
@@ -90,6 +90,22 @@ function pool(prefix: string): MinswapPool {
     dynamicFee: false,
   };
 }
+function UnknownSubmissionFixture() {
+  const [result, setResult] = useState({ hash: "", unknown: false });
+  const tracking = {
+    hash: result.hash,
+    unknown: result.unknown,
+    submitted: (hash: string) => setResult({ hash, unknown: false }),
+    trackUnknown: (hash: string) => setResult({ hash, unknown: true }),
+  };
+  return <>
+    <MarketConfirmation tracking={tracking} />
+    <MarketTransaction draftKey="unknown" ready title="Unknown submission" tracking={tracking}
+      prepare={async () => draft()}
+      submit={async () => { throw new Error("submission response lost"); }}
+      submissionIdOnError={(cause) => cause instanceof Error && cause.message === "submission response lost" ? submittedHash : undefined} />
+  </>;
+}
 let root: Root,
   container: HTMLDivElement,
   client: QueryClient,
@@ -160,6 +176,7 @@ beforeEach(async () => {
       { path: "/market", element: <MinswapMarket initialAction="swap" /> },
       { path: "/other", element: <p>Other page</p> },
       { path: "/busy", element: <MarketTransaction draftKey="busy" ready title="Busy fixture" tracking={{ hash: "", submitted: () => {} }} onBusy={boundary.busy} prepare={async () => draft()} submit={async () => new Promise<string>((resolve) => { boundary.finishBusy = () => resolve(submittedHash); })} /> },
+      { path: "/unknown", element: <UnknownSubmissionFixture /> },
     ],
     { initialEntries: ["/market"] },
   );
@@ -341,6 +358,16 @@ it("offers an explicit fresh draft after a submission error without automaticall
   expect(button("Review transaction").disabled).toBe(false);
   expect(submitMinswapTransaction).toHaveBeenCalledTimes(1);
   expect(prepareMinswapAction).toHaveBeenCalledTimes(1);
+});
+it("retains the transaction ID and blocks another order when submission response is lost", async () => {
+  await act(async () => router.navigate("/unknown"));
+  await click("Review transaction");
+  await click("Sign & submit");
+  expect(transactionLink()).toBeTruthy();
+  expect(container.textContent).toContain("Submission status unknown · checking chain");
+  expect(container.textContent).toContain("Check this transaction before placing another order.");
+  expect([...container.querySelectorAll("button")].some((node) => node.textContent === "Sign & submit")).toBe(false);
+  expect(readTransactionConfirmation).toHaveBeenCalledWith(submittedHash, expect.any(AbortSignal));
 });
 it("rejects approval once the displayed account changes before React commits its new form", async () => {
   await click("Review transaction");

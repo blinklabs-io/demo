@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DINGO_NETWORK } from "../../lib/dingo/config";
 import { blockfrostFetch } from "../../lib/dingo/blockfrost";
 import { bodegaQuote, readBodegaMarkets, readBodegaTitles, readBodegaWinner } from "../../lib/bodega/read";
-import { prepareBodegaAction, submitBodegaAction, type BodegaAction } from "../../lib/bodega/transactions";
+import { BodegaSubmissionUnknown, prepareBodegaAction, submitBodegaAction, type BodegaAction } from "../../lib/bodega/transactions";
 import { useWalletStore } from "../../stores/walletStore";
 import { Link } from "../NetworkLink";
 import { MarketAsset, MarketLoading } from "./assets";
@@ -24,8 +24,8 @@ function BodegaMainnet() {
   const [mode, setMode] = useState<BodegaAction["kind"]>("buy");
   const [outcome, setOutcome] = useState<0 | 1>(0);
   const [quantity, setQuantity] = useState("1");
-  const [hash, submitted] = useState("");
-  const tracking = { hash, submitted };
+  const [result, setResult] = useState({ hash: "", unknown: false });
+  const tracking = { hash: result.hash, unknown: result.unknown, submitted: (hash: string) => setResult({ hash, unknown: false }), trackUnknown: (hash: string) => setResult({ hash, unknown: true }) };
   const catalog = useQuery({
     queryKey: ["dingo", "markets", "bodega"],
     queryFn: ({ signal }) => readBodegaMarkets(signal),
@@ -63,7 +63,7 @@ function BodegaMainnet() {
     if (side === null || side === undefined || !market) throw new Error("Choose an outcome with an available market.");
     if (market.paymentAsset !== "lovelace") throw new Error("Only ADA denominated Bodega markets can be traded here.");
     if (mode !== "claim") price = bodegaQuote(market, side, amount, mode);
-    action = { kind: mode, key: market.key, outcome: side, quantity: amount };
+    action = { kind: mode, key: market.key, infoPoint: market.infoPoint, predictionPoint: market.predictionPoint, outcome: side, quantity: amount, displayedPrice: price };
     if (mode !== "buy" && owned < amount) error = "The wallet holds fewer shares of this outcome.";
   } catch (cause) {
     error = cause instanceof Error ? cause.message : "Enter valid trade terms.";
@@ -104,7 +104,7 @@ function BodegaMainnet() {
           {mode === "claim" && <p>A claim locks the winning shares and {marketAmount(market.envelope + 700000n, "lovelace")} at the position contract.</p>}
           {mode !== "claim" && <p>Prices come from the latest market state. A licensed batcher processes orders later; market movement can prevent an order from filling at its quoted price.</p>}
           {error && !resolution.isPending && <p role="alert">{error}</p>}
-          <MarketTransaction draftKey={JSON.stringify([market.key, market.infoPoint, market.predictionPoint, mode, side, quantity, price.toString()])} ready={ready} title={`Review Bodega ${mode} transaction`} tracking={tracking} prepare={(api, guard) => { if (!action) throw new Error("Choose a valid Bodega action."); return prepareBodegaAction(api, action, guard); }} submit={(draft, api, guard) => submitBodegaAction(api, draft, guard)} />
+          <MarketTransaction draftKey={JSON.stringify([market.key, market.infoPoint, market.predictionPoint, mode, side, quantity, price.toString()])} ready={ready} title={`Review Bodega ${mode} transaction`} tracking={tracking} submissionIdOnError={(cause) => cause instanceof BodegaSubmissionUnknown ? cause.hash : undefined} prepare={(api, guard) => { if (!action) throw new Error("Choose a valid Bodega action."); return prepareBodegaAction(api, action, guard); }} submit={(draft, api, guard) => submitBodegaAction(api, draft, guard)} />
         </> : <p>Select a market to inspect its on-chain state.</p>}
       </section>
     </div>
