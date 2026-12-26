@@ -398,6 +398,24 @@ transaction contents, validity, and input availability are checked around signin
 [Cancellation desktop](docs/screenshots/splashcancel1440.png) ·
 [Cancellation mobile](docs/screenshots/splashcancel390.png).
 
+## MuesliSwap Mainnet limit orders
+
+Open `/wallet/muesli?network=mainnet` to browse the active V2 order book in
+bounded pages or inspect an unspent order by output reference. The screen
+decodes on-chain order datums through Dingo and shows the offered asset,
+remaining amount, target amount, and partial-fill permission.
+
+A connected Mainnet base wallet can place an order with a minimum received
+amount and choose whether to allow partial fills. New orders attach 2.65 ADA
+for the output and matchmaker costs. The datum encoding is checked against a
+published Mainnet order. An owner can cancel an unspent order; the cancellation
+returns the full current output value to that wallet. The active script is
+retrieved and hash-checked through Dingo. Chain reads, evaluation, and
+submission use Dingo alone.
+
+[Desktop](docs/screenshots/muesli-orders-desktop.png) ·
+[Mobile](docs/screenshots/muesli-orders-mobile.png).
+
 ## Dano mainnet concentrated-liquidity swaps
 
 Open `/wallet/dano?network=mainnet` to inspect live CLMM pools and swap native
