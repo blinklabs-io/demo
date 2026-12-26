@@ -482,6 +482,24 @@ Contract interfaces and deployment sources are attributed in
 [Inspect desktop](docs/screenshots/fluidinspect1440.png) ·
 [Inspect mobile](docs/screenshots/fluidinspect390.png).
 
+## FluidTokens Aquarium tanks on Mainnet
+
+Open `/wallet/aquarium?network=mainnet` to inspect live Aquarium tanks in
+bounded pages or by output reference. The screen decodes each tank's owner,
+allowed payment tokens, scheduled amount, and current on-chain value from
+Dingo. Outputs without a supported tank datum are listed separately.
+
+A connected wallet can create a Babel fee tank with ADA liquidity and one
+native token at a fixed base-unit rate. The tank uses no whitelist or oracle.
+Withdrawing a tank consumes its current output and requires a wallet input
+at the tank's exact owner address, as required by the [published Aquarium
+validator](https://github.com/FluidTokens/ft-cardano-aquarium-sc).
+The active Plutus V3 script is fetched and hash-checked through Dingo; chain
+reads, evaluation, and submission use Dingo alone.
+
+[Desktop](docs/screenshots/aquarium-tanks-desktop.png) ·
+[Mobile](docs/screenshots/aquarium-tanks-mobile.png).
+
 ## Indigo V3 INDY staking
 
 Open `/wallet/indigo?network=mainnet` to stake INDY, add or withdraw stake,
