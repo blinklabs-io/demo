@@ -78,6 +78,7 @@ export const router = createBrowserRouter([
           { path: "wallet/bridge", element: <Pages.WalletBridge /> },
           { path: "wallet/splash", element: <Pages.SplashMarket /> },
           { path: "wallet/bodega", element: <Pages.BodegaMarket /> },
+          { path: "wallet/muesli", element: <Pages.MuesliMarket /> },
           { path: "wallet/markets", element: <Pages.Markets /> },
           { path: "wallet/markets/:tab", element: <Pages.Markets /> },
           { path: "wallet/delegate", element: <Pages.WalletDelegate /> },
