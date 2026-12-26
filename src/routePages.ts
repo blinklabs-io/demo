@@ -39,3 +39,4 @@ export const IndigoMarket = lazy(() => import("./components/markets/IndigoMarket
 export const DanoMarket = lazy(() => import("./components/markets/DanoMarket").then((module) => ({ default: module.DanoMarket })));
 export const LeiosPulse = lazy(() => import("./components/explorer/LeiosPulse").then((module) => ({ default: module.LeiosPulse })));
 export const SplashMarket = lazy(() => import("./components/markets/SplashMarket").then((module) => ({ default: module.SplashMarket })));
+export const BodegaMarket = lazy(() => import("./components/markets/BodegaMarket").then((module) => ({ default: module.BodegaMarket })));
