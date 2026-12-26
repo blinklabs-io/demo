@@ -156,11 +156,11 @@ export function MarketTransaction<T extends { tx: Core.Transaction }>({
       setDraft(null);
       void useWalletStore.getState().refreshBalance();
     } catch (cause) {
+      const unknownId = submissionIdOnError?.(cause);
+      if (unknownId) tracking.trackUnknown?.(unknownId);
       try {
         assertCurrent();
-        const unknownId = submissionIdOnError?.(cause);
         if (unknownId) {
-          tracking.trackUnknown?.(unknownId);
           setDraft(null);
         }
         setError(

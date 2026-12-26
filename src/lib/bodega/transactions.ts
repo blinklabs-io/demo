@@ -177,9 +177,11 @@ export async function submitBodegaAction(api: Cip30WalletApi, draft: BodegaDraft
     throw new Error("Wallet changed the reviewed Bodega transaction.");
   for (const key of draft.keys) assertSignedWithKey(signed, key, "Wallet did not sign every Bodega funding key.");
   await assertTransactionNetwork(signed, guard, draft.blaze.provider);
+  let attempted = false;
   try {
-    return String(await draft.blaze.provider.postTransactionToChain(signed, guard));
-  } catch {
-    throw new BodegaSubmissionUnknown(String(signed.getId()));
+    return String(await draft.blaze.provider.postTransactionToChain(signed, guard, () => { attempted = true; }));
+  } catch (cause) {
+    if (attempted) throw new BodegaSubmissionUnknown(String(signed.getId()));
+    throw cause;
   }
 }

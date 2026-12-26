@@ -27,6 +27,8 @@ const boundary = vi.hoisted(() => ({
   signPending: false,
   finishBuild: null as null | (() => void),
   finishSign: null as null | (() => void),
+  unknownPending: false,
+  finishUnknown: null as null | (() => void),
 }));
 vi.mock("../../lib/minswap/read", () => ({
   readMinswapPools: vi.fn(async () => ({
@@ -92,6 +94,7 @@ function pool(prefix: string): MinswapPool {
 }
 function UnknownSubmissionFixture() {
   const [result, setResult] = useState({ hash: "", unknown: false });
+  const [terms, setTerms] = useState("first");
   const tracking = {
     hash: result.hash,
     unknown: result.unknown,
@@ -99,10 +102,11 @@ function UnknownSubmissionFixture() {
     trackUnknown: (hash: string) => setResult({ hash, unknown: true }),
   };
   return <>
+    <input aria-label="Order terms" value={terms} onChange={(event) => setTerms(event.target.value)} />
     <MarketConfirmation tracking={tracking} />
-    <MarketTransaction draftKey="unknown" ready title="Unknown submission" tracking={tracking}
+    <MarketTransaction draftKey={terms} ready title="Unknown submission" tracking={tracking}
       prepare={async () => draft()}
-      submit={async () => { throw new Error("submission response lost"); }}
+      submit={async () => { if (boundary.unknownPending) return new Promise<string>((_resolve, reject) => { boundary.finishUnknown = () => reject(new Error("submission response lost")); }); throw new Error("submission response lost"); }}
       submissionIdOnError={(cause) => cause instanceof Error && cause.message === "submission response lost" ? submittedHash : undefined} />
   </>;
 }
@@ -125,6 +129,8 @@ beforeEach(async () => {
   boundary.signPending = false;
   boundary.finishBuild = null;
   boundary.finishSign = null;
+  boundary.unknownPending = false;
+  boundary.finishUnknown = null;
   vi.mocked(prepareMinswapAction).mockClear();
   vi.mocked(submitMinswapTransaction).mockClear();
   vi.mocked(readTransactionConfirmation).mockClear();
@@ -368,6 +374,23 @@ it("retains the transaction ID and blocks another order when submission response
   expect(container.textContent).toContain("Check this transaction before placing another order.");
   expect([...container.querySelectorAll("button")].some((node) => node.textContent === "Sign & submit")).toBe(false);
   expect(readTransactionConfirmation).toHaveBeenCalledWith(submittedHash, expect.any(AbortSignal));
+});
+it("retains an unknown submission ID after order terms change while sending", async () => {
+  await act(async () => router.navigate("/unknown"));
+  await click("Review transaction");
+  boundary.unknownPending = true;
+  await click("Sign & submit");
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="Order terms"]');
+  if (!input) throw new Error("Missing order terms input");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "second");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => boundary.finishUnknown!());
+  await settle();
+  expect(transactionLink()).toBeTruthy();
+  expect(container.textContent).toContain("Submission status unknown · checking chain");
+  expect([...container.querySelectorAll("button")].some((node) => node.textContent === "Sign & submit")).toBe(false);
 });
 it("rejects approval once the displayed account changes before React commits its new form", async () => {
   await click("Review transaction");
