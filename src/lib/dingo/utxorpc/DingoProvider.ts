@@ -189,12 +189,14 @@ export class DingoProvider extends Provider {
   async postTransactionToChain(
     tx: Core.Transaction,
     assertCurrent?: () => void,
+    onSubmitAttempt?: () => void,
   ) {
     assertCurrent?.();
     const genesis = await this.queryClient.readGenesis();
     assertCurrent?.();
     if (!matchesDingoRpcGenesis(genesis))
       throw new Error(`Dingo submission requires ${DINGO_NETWORK.label}.`);
+    onSubmitAttempt?.();
     const id = Core.TransactionId(
       bytesToHex(await this.submitClient.submitTx(hexToBytes(tx.toCbor()))),
     );
