@@ -1,3 +1,4 @@
+import { Core } from "@blaze-cardano/sdk";
 import { blockfrostFetch } from "../dingo/blockfrost";
 import { readTransactionConfirmation } from "../dingo/transactionConfirmation";
 
@@ -6,7 +7,14 @@ const INDEXING_GRACE_SLOTS = 600;
 
 export type SnekSubmission = { hash: string; validUntil: number };
 
-function key(owner: string) { return PREFIX + owner; }
+// Wallets may rotate change addresses; the stake credential identifies the wallet.
+function key(address: string) {
+  try {
+    const stake = Core.Address.fromBech32(address).getProps().delegationPart;
+    if (stake?.type === Core.CredentialType.KeyHash) return PREFIX + "stake:" + String(stake.hash);
+  } catch { /* not a decodable base address; key by the address itself */ }
+  return PREFIX + address;
+}
 
 export function readSnekSubmission(owner: string | null): SnekSubmission | null {
   if (!owner) return null;

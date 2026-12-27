@@ -61,3 +61,16 @@ it("restores an interrupted submission for the same wallet after remount", async
   await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
   expect(host.querySelector("[data-tracked-hash]")?.textContent).toBe(hash);
 });
+
+it("keeps tracking a submission when the wallet rotates its change address", async () => {
+  const hash = "cd".repeat(32);
+  const walletAddress = "addr1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyd24242424242424242424242424242424242424242424qc5hee8";
+  const rotatedAddress = "addr1qy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg424242424242424242424242424242424242424242424qkm6wy5";
+  state.wallet = { status: "connected", connectionId: 1, changeAddress: walletAddress, walletApi: {} };
+  recordSnekSubmission(walletAddress, { hash, validUntil: 12345 });
+  await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
+  expect(host.querySelector("[data-tracked-hash]")?.textContent).toBe(hash);
+  state.wallet = { status: "connected", connectionId: 1, changeAddress: rotatedAddress, walletApi: {} };
+  await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
+  expect(host.querySelector("[data-tracked-hash]")?.textContent).toBe(hash);
+});

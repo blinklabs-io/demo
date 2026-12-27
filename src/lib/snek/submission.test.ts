@@ -48,3 +48,18 @@ it("does not release a pending order when Dingo cannot reconcile it", async () =
   vi.mocked(blockfrostFetch).mockRejectedValue(new Error("Dingo unavailable"));
   await expect(canClearSnekSubmission(first)).rejects.toThrow("Dingo unavailable");
 });
+
+// Mainnet base addresses (payment key, stake key): 11/aa, 22/aa and 11/bb repeated.
+const walletAddress = "addr1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyd24242424242424242424242424242424242424242424qc5hee8";
+const rotatedAddress = "addr1qy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg424242424242424242424242424242424242424242424qkm6wy5";
+const otherWalletAddress = "addr1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zydmhwamhwamhwamhwamhwamhwamhwamhwamhwamhwamhwasmvtedc";
+
+it("tracks a submission by stake credential across rotated change addresses", () => {
+  const first_address = walletAddress, rotated = rotatedAddress, other_wallet = otherWalletAddress;
+  recordSnekSubmission(first_address, first);
+  expect(readSnekSubmission(rotated)).toEqual(first);
+  expect(() => recordSnekSubmission(rotated, second)).toThrow("still being tracked");
+  expect(readSnekSubmission(other_wallet)).toBeNull();
+  clearSnekSubmission(rotated, first.hash);
+  expect(readSnekSubmission(first_address)).toBeNull();
+});
