@@ -8,13 +8,14 @@ import { SnekMarket } from "./SnekMarket";
 const state = vi.hoisted(() => ({
   wallet: { status: "connected", connectionId: 1, changeAddress: "addr1_owner_a", walletApi: {} },
   reads: [] as { owner: string; cursor: string }[],
+  tracking: undefined as { hash: string; unknown: boolean; submitted: (hash: string) => void } | undefined,
 }));
 vi.mock("../../lib/dingo/config", () => ({ DINGO_NETWORK: { id: "mainnet", label: "Mainnet" } }));
 vi.mock("../../stores/walletStore", () => ({ useWalletStore: () => state.wallet }));
 vi.mock("../../lib/dingo/transactionConfirmation", () => ({ readTransactionConfirmation: async () => null }));
 vi.mock("../../lib/dingo/blockfrost", () => ({ blockfrostFetch: async () => ({ slot: 0 }) }));
 vi.mock("../NetworkLink", () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
-vi.mock("./MarketTransaction", () => ({ MarketConfirmation: ({ tracking }: { tracking: { hash: string } }) => <output data-tracked-hash>{tracking.hash}</output>, MarketTransaction: () => null }));
+vi.mock("./MarketTransaction", () => ({ MarketConfirmation: ({ tracking }: { tracking: { hash: string; unknown: boolean; submitted: (hash: string) => void } }) => { state.tracking = tracking; return <output data-tracked-hash data-unknown={String(tracking.unknown)}>{tracking.hash}</output>; }, MarketTransaction: () => null }));
 vi.mock("./assets", () => ({ MarketAsset: () => null, MarketLoading: () => null }));
 vi.mock("../../lib/snek/read", () => ({
   readSnekPoolPage: async () => ({ pools: [], errors: [], hasNext: false }),
@@ -73,4 +74,19 @@ it("keeps tracking a submission when the wallet rotates its change address", asy
   state.wallet = { status: "connected", connectionId: 1, changeAddress: rotatedAddress, walletApi: {} };
   await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
   expect(host.querySelector("[data-tracked-hash]")?.textContent).toBe(hash);
+});
+
+it("does not mark an accepted submission unconfirmed when the wallet rotates its change address", async () => {
+  const hash = "ef".repeat(32);
+  const walletAddress = "addr1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyd24242424242424242424242424242424242424242424qc5hee8";
+  const rotatedAddress = "addr1qy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg424242424242424242424242424242424242424242424qkm6wy5";
+  state.wallet = { status: "connected", connectionId: 1, changeAddress: walletAddress, walletApi: {} };
+  await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
+  recordSnekSubmission(walletAddress, { hash, validUntil: 12345 });
+  await act(async () => state.tracking?.submitted(hash));
+  expect(host.querySelector("[data-tracked-hash]")?.getAttribute("data-unknown")).toBe("false");
+  state.wallet = { status: "connected", connectionId: 1, changeAddress: rotatedAddress, walletApi: {} };
+  await act(async () => root.render(<QueryClientProvider client={client}><SnekMarket /></QueryClientProvider>));
+  expect(host.querySelector("[data-tracked-hash]")?.textContent).toBe(hash);
+  expect(host.querySelector("[data-tracked-hash]")?.getAttribute("data-unknown")).toBe("false");
 });

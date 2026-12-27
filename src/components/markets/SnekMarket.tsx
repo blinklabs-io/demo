@@ -36,7 +36,9 @@ function SnekMainnet() {
   if (account.id !== wallet.connectionId || account.address !== wallet.changeAddress) {
     setAccount({ id: wallet.connectionId, address: wallet.changeAddress });
     setOrderCursors([""]); setOrderPage(0); setOrderPoint("");
-    setResult(restored(wallet.changeAddress));
+    const next = restored(wallet.changeAddress);
+    // Same session rotating addresses: keep what this session already knows about the record.
+    setResult(account.id === wallet.connectionId && next.hash && next.hash === result.hash ? { ...next, unknown: result.unknown } : next);
   }
   const tracking = { hash: result.hash, unknown: result.unknown, submitted: (hash: string) => {
     if (!hash) {
