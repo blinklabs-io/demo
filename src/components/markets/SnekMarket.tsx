@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DINGO_NETWORK } from "../../lib/dingo/config";
 import { SNEK_SELL_ESCROW, type SnekTerms } from "../../lib/snek/data";
 import { readSnekOrder, readSnekPoolPage, readSnekWalletOrders } from "../../lib/snek/read";
+import { canClearSnekSubmission, clearSnekSubmission, readSnekSubmission } from "../../lib/snek/submission";
 import { prepareSnekAction, SnekSubmissionUnknown, submitSnekAction, type SnekAction } from "../../lib/snek/transactions";
 import { useWalletStore } from "../../stores/walletStore";
 import { Link } from "../NetworkLink";
@@ -12,18 +13,44 @@ import { MarketConfirmation, MarketTransaction } from "./MarketTransaction";
 import "./markets.css";
 
 function amount(value: bigint, unit: string) { return marketAmount(value, unit) + (unit === "lovelace" ? "" : " base units"); }
+function restored(owner: string | null) {
+  try {
+    const saved = readSnekSubmission(owner);
+    return { owner, hash: saved?.hash ?? "", validUntil: saved?.validUntil ?? 0, unknown: !!saved, error: "" };
+  } catch (cause) {
+    return { owner, hash: "", validUntil: 0, unknown: false, error: cause instanceof Error ? cause.message : "Saved Snek.fun submission is unavailable." };
+  }
+}
 export function SnekMarket() {
   if (DINGO_NETWORK.id !== "mainnet") return <section className="market-hero"><div><h1>Snek.fun on Mainnet</h1><Link to="/wallet/snek?network=mainnet">Open Mainnet orders</Link></div></section>;
   return <SnekMainnet />;
 }
 function SnekMainnet() {
   const wallet = useWalletStore(), client = useQueryClient();
-  const [result, setResult] = useState({ hash: "", unknown: false });
-  const tracking = { hash: result.hash, unknown: result.unknown, submitted: (hash: string) => setResult({ hash, unknown: false }), trackUnknown: (hash: string) => setResult({ hash, unknown: true }) };
+  const [result, setResult] = useState(() => restored(wallet.changeAddress));
+  const [account, setAccount] = useState({ id: wallet.connectionId, address: wallet.changeAddress });
   const [mode, setMode] = useState<"buy" | "sell" | "cancel">("buy");
   const [page, setPage] = useState(1), [poolPoint, setPoolPoint] = useState(""), [orderPoint, setOrderPoint] = useState("");
   const [lookup, setLookup] = useState(""), [amountText, setAmountText] = useState("5"), [minimumText, setMinimumText] = useState("");
   const [orderCursors, setOrderCursors] = useState([""]), [orderPage, setOrderPage] = useState(0);
+  if (account.id !== wallet.connectionId || account.address !== wallet.changeAddress) {
+    setAccount({ id: wallet.connectionId, address: wallet.changeAddress });
+    setOrderCursors([""]); setOrderPage(0); setOrderPoint("");
+    setResult(restored(wallet.changeAddress));
+  }
+  const tracking = { hash: result.hash, unknown: result.unknown, submitted: (hash: string) => {
+    if (!hash) {
+      if (wallet.changeAddress && result.hash) clearSnekSubmission(wallet.changeAddress, result.hash);
+      setResult(restored(wallet.changeAddress));
+    } else setResult({ ...restored(wallet.changeAddress), hash, unknown: false });
+  }, trackUnknown: (hash: string) => setResult({ ...restored(wallet.changeAddress), hash, unknown: true }) };
+  const expired = useQuery({
+    queryKey: ["dingo", "markets", "snek", "submission-expiry", result.hash, result.validUntil],
+    enabled: !!result.hash && result.validUntil > 0,
+    retry: false,
+    refetchInterval: query => query.state.data === true ? false : 30000,
+    queryFn: ({ signal }) => canClearSnekSubmission({ hash: result.hash, validUntil: result.validUntil }, signal),
+  });
   const pools = useQuery({ queryKey: ["dingo", "markets", "snek", "pools", page], queryFn: ({ signal }) => readSnekPoolPage(page, signal), staleTime: 30000, refetchInterval: 30000, retry: false });
   const pool = pools.data?.pools.find(item => item.point === poolPoint);
   const selected = useQuery({ queryKey: ["dingo", "markets", "snek", "order", orderPoint], queryFn: ({ signal }) => readSnekOrder(orderPoint, signal), enabled: !!orderPoint, staleTime: 10000, refetchInterval: 30000, retry: false });
@@ -37,10 +64,11 @@ function SnekMainnet() {
       }
     } catch (cause) { error = cause instanceof Error ? cause.message : "Enter a valid order amount."; }
   } else if (selected.data) action = { kind: "cancel", point: selected.data.point };
-  const ready = !!action && !error && (mode !== "cancel" || !selected.error);
+  const ready = !!action && !error && !result.error && (mode !== "cancel" || !selected.error);
   return <div className="markets-page">
-    <MarketConfirmation tracking={tracking} />
-    <section className="market-hero"><div><h1>Snek.fun orders on Mainnet</h1><p>Browse live bonding-curve pools, place buy or sell orders, and cancel your pending orders. Snek.fun’s batcher fills orders. Your wallet signs transactions; Dingo supplies chain data, evaluation, and submission.</p><div className="market-source"><a href="https://www.snek.fun/" target="_blank" rel="noreferrer">Official Snek.fun ↗</a><span>Direct Dingo integration</span></div></div></section>
+    <MarketConfirmation tracking={tracking} pendingResetAllowed={expired.data === true} />
+    {result.error && <p role="alert">{result.error}</p>}
+    <section className="market-hero"><div><h1>Snek.fun orders on Mainnet</h1><p>Browse live bonding-curve pools, place buy or sell orders, and cancel supported pending orders. Snek.fun’s batcher fills orders. Your wallet signs transactions; Dingo supplies chain data, evaluation, and submission.</p><div className="market-source"><a href="https://www.snek.fun/" target="_blank" rel="noreferrer">Official Snek.fun ↗</a><span>Direct Dingo integration</span></div></div></section>
     <nav className="market-mode" aria-label="Snek.fun action"><button aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>Buy</button><button aria-pressed={mode === "sell"} onClick={() => setMode("sell")}>Sell</button><button aria-pressed={mode === "cancel"} onClick={() => setMode("cancel")}>My orders</button></nav>
     <div className="market-layout">
       <section className="market-catalog">

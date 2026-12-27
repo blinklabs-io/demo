@@ -265,7 +265,7 @@ export function MarketTransaction<T extends { tx: Core.Transaction }>({
   );
 }
 
-export function MarketConfirmation({ tracking, resetLabel = "Start a new transaction" }: { tracking: MarketTracking; resetLabel?: string }) {
+export function MarketConfirmation({ tracking, resetLabel = "Start a new transaction", pendingResetAllowed = true }: { tracking: MarketTracking; resetLabel?: string; pendingResetAllowed?: boolean }) {
   const client = useQueryClient();
   const confirmation = useQuery({
     queryKey: ["dingo", "markets", "confirmation", tracking.hash],
@@ -323,7 +323,7 @@ export function MarketConfirmation({ tracking, resetLabel = "Start a new transac
           Retry confirmation
         </button>
       )}
-      {!confirmation.data && !failed && (
+      {!confirmation.data && !failed && pendingResetAllowed && (
         <>
           <p>
             Stopping tracking does not cancel this transaction. It may still

@@ -8,6 +8,7 @@ import { assertTransactionNetwork, assertWalletSession } from "../dingo/walletSe
 import { pd } from "../kernel/actions";
 import { SNEK_ORDER_HASH, SNEK_ORDER_REF, SNEK_SELL_ESCROW, snekOrderAddress, snekOrderDatum, validateSnekTerms, type SnekTerms } from "./data";
 import { assertSnekMainnet, readSnekOrder, readSnekPool } from "./read";
+import { recordSnekSubmission } from "./submission";
 
 export type SnekAction = { kind: "place"; terms: SnekTerms } | { kind: "cancel"; point: string };
 export class SnekSubmissionUnknown extends Error {
@@ -97,7 +98,10 @@ export async function submitSnekAction(api: Cip30WalletApi, draft: SnekDraft, gu
   await assertTransactionNetwork(signed, guard, draft.blaze.provider);
   let attempted = false;
   try {
-    return String(await draft.blaze.provider.postTransactionToChain(signed, guard, () => { attempted = true; }));
+    return String(await draft.blaze.provider.postTransactionToChain(signed, guard, () => {
+      recordSnekSubmission(Core.Address.fromBytes(Core.HexBlob(draft.owner)).toBech32(), { hash: String(signed.getId()), validUntil: draft.validUntil });
+      attempted = true;
+    }));
   } catch (cause) {
     if (attempted) throw new SnekSubmissionUnknown(String(signed.getId()));
     throw cause;

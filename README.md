@@ -441,9 +441,12 @@ submission use Dingo alone.
 Open `/wallet/snek?network=mainnet` to browse live Snek.fun bonding-curve
 pools through Dingo. A Mainnet base wallet can place an exact-input buy or
 sell order into the per-user order script address, inspect its pending orders,
-and cancel an unspent order. Pool and order datums, escrow values, script hashes,
+and cancel a supported unspent order. Orders with unsupported datums cannot be
+canceled in this screen. Pool and order datums, escrow values, script hashes,
 and the cancellation reference script are checked against Dingo chain data.
 The wallet reviews and signs each transaction; Dingo evaluates and submits it.
+The browser saves an attempted transaction ID before submission so an
+interrupted page can resume confirmation for that wallet.
 
 Buy orders spend at least 1 ADA. Orders reserve 2.6 ADA for batcher execution
 and return ADA, and expire after 30 minutes. The trader enters a minimum token
@@ -456,7 +459,8 @@ and are outside this order screen.
 Screenshots: [Buy](docs/screenshots/snek-mainnet-buy.png) ·
 [Sell](docs/screenshots/snek-mainnet-sell.png) ·
 [My orders](docs/screenshots/snek-mainnet-orders.png) ·
-[Mobile](docs/screenshots/snek-mainnet-mobile.png).
+[Mobile](docs/screenshots/snek-mainnet-mobile.png) ·
+[Mainnet listing](docs/screenshots/snek-mainnet-listing.png).
 
 ## Dano mainnet concentrated-liquidity swaps
 
