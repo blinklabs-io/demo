@@ -58,6 +58,7 @@ it.each([
   ["/wallet/dano", "/wallet/dano"],
   ["/wallet/indigo", "/wallet/indigo"],
   ["/wallet/splash", "/wallet/splash"],
+  ["/wallet/snek", "/wallet/snek"],
   ["/explorer/leios", "/explorer/leios"],
   ["/explorer/track", "/explorer/track"],
   ["/explorer/track/old", "/explorer/track"],

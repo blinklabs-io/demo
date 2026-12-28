@@ -48,6 +48,10 @@ function Tracking() {
     <MarketConfirmation tracking={{ hash: current, submitted: setCurrent }} />
   );
 }
+function LockedTracking() {
+  const [current, setCurrent] = useState(hash);
+  return <MarketConfirmation tracking={{ hash: current, submitted: setCurrent }} pendingResetAllowed={false} />;
+}
 async function render() {
   await act(async () =>
     root.render(
@@ -119,4 +123,11 @@ it("lets a pending transaction stop tracking while explaining it can still confi
   );
   await click("Stop tracking this transaction");
   expect(host.textContent).toBe("");
+});
+it("keeps a pending order locked when replacement has not been reconciled", async () => {
+  vi.mocked(blockfrostFetch).mockRejectedValue(new BlockfrostError("Not found", 404, "/txs/hash"));
+  await act(async () => root.render(<QueryClientProvider client={client}><LockedTracking /></QueryClientProvider>));
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(host.textContent).toContain("waiting for inclusion");
+  expect([...host.querySelectorAll("button")].some(button => button.textContent === "Stop tracking this transaction")).toBe(false);
 });

@@ -22,6 +22,7 @@ export function networkDestination(pathname: string): string {
     "/wallet/swap",
     "/wallet/bridge",
     "/wallet/splash",
+    "/wallet/snek",
     "/wallet/fluidtokens",
     "/wallet/dano",
     "/wallet/indigo",
