@@ -1,4 +1,5 @@
 import { TransactionRehearsal } from "../components/wallet/TransactionRehearsal";
+import { ScriptEvaluation } from "../components/wallet/ScriptEvaluation";
 import { DINGO_NETWORK } from "../lib/dingo/config";
 import { useDraftGuard } from "../lib/useDraftGuard";
 import { WalletConnectSummary } from "../components/layout/WalletConnectSummary";
@@ -425,11 +426,12 @@ function StudioWorkspace({ imported }: { imported: string }) {
                   </div>
                 </div>
                 <TransactionRehearsal tx={transaction.tx} />
+                {plutus && <ScriptEvaluation key={transaction.cbor} tx={transaction.tx} />}
                 <p className="tool-help">
                   Decoded, not ledger-validated. Witness count does not prove
                   signing is complete.{" "}
                   {transaction.tx.isValid()
-                    ? "Script-valid flag is true; scripts have not been evaluated here."
+                    ? "Script-valid flag is true; evaluate scripts against Dingo to check execution."
                     : "Script-valid flag is false: inspect collateral carefully."}
                 </p>
                 <div className="tx-form-actions">

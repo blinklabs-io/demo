@@ -10,7 +10,7 @@ import {
 import { DINGO_CONFIG } from "../lib/dingo/config";
 import { Panel } from "../components/explorer/Panel";
 
-type ApiTarget = "blockfrost" | "mesh" | "kupo";
+type ApiTarget = "blockfrost" | "mesh" | "kupo" | "ogmios";
 
 interface EndpointPreset {
   label: string;
@@ -90,6 +90,10 @@ const BLOCKFROST_PRESETS: EndpointPreset[] = [
     label: "Metadata label 674",
     path: "/api/v0/metadata/txs/labels/674?page=1&count=20",
   },
+  {
+    label: "Price-bearing asset outputs · enter asset id",
+    path: "/api/v0/swaps/{asset}?order_by=price&count=20",
+  },
 ];
 
 const SELECTED_NETWORK = JSON.stringify(
@@ -104,6 +108,21 @@ const MESH_PRESETS: EndpointPreset[] = [
   { label: "Network status", path: "/network/status", body: SELECTED_NETWORK },
   { label: "Mempool", path: "/mempool", body: SELECTED_NETWORK },
 ];
+
+const OGMIOS_METHODS = new Set([
+  "queryNetwork/tip",
+  "queryNetwork/blockHeight",
+  "queryNetwork/startTime",
+  "queryLedgerState/tip",
+  "queryLedgerState/epoch",
+  "queryLedgerState/protocolParameters",
+  "queryLedgerState/treasuryAndReserves",
+]);
+const OGMIOS_PRESETS: EndpointPreset[] = [...OGMIOS_METHODS].map((method) => ({
+  label: method,
+  path: "/",
+  body: JSON.stringify({ jsonrpc: "2.0", method, id: "demo" }, null, 2),
+}));
 
 const MESH_READ_PATHS = new Set([
   "/network/list",
@@ -125,6 +144,8 @@ type ConsoleResult = {
 };
 
 function isSafePath(path: string, target: ApiTarget): boolean {
+  if (target === "ogmios") return path === "/";
+  if (target === "blockfrost" && path.includes("{asset}")) return false;
   if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
     return false;
   }
@@ -139,6 +160,21 @@ function isSafePath(path: string, target: ApiTarget): boolean {
   } catch {
     return false;
   }
+}
+
+function readPostBody(body: string, target: "mesh" | "ogmios"): string {
+  const value: unknown = JSON.parse(body);
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Request must be a JSON object.");
+  }
+  if (target === "ogmios") {
+    const request = value as Record<string, unknown>;
+    if (request.jsonrpc !== "2.0" || !OGMIOS_METHODS.has(String(request.method)) ||
+      (typeof request.id !== "string" && typeof request.id !== "number")) {
+      throw new Error("Choose a supported read-only Ogmios method and provide a JSON-RPC id.");
+    }
+  }
+  return JSON.stringify(value);
 }
 
 function formatErrorBody(body: unknown): string {
@@ -213,14 +249,14 @@ export default function ApiConsole() {
     }
   }
 
-  const presets = target === "mesh" ? MESH_PRESETS : target === "kupo" ? KUPO_PRESETS : BLOCKFROST_PRESETS;
+  const presets = target === "mesh" ? MESH_PRESETS : target === "kupo" ? KUPO_PRESETS : target === "ogmios" ? OGMIOS_PRESETS : BLOCKFROST_PRESETS;
   const baseUrl =
-    target === "mesh" ? DINGO_CONFIG.meshUrl : target === "kupo" ? DINGO_CONFIG.kupoUrl : DINGO_CONFIG.blockfrostUrl;
+    target === "mesh" ? DINGO_CONFIG.meshUrl : target === "kupo" ? DINGO_CONFIG.kupoUrl : target === "ogmios" ? DINGO_CONFIG.ogmiosUrl : DINGO_CONFIG.blockfrostUrl;
 
   function changeTarget(nextTarget: ApiTarget) {
     editRequest(() => setTarget(nextTarget));
     const nextPresets =
-      nextTarget === "mesh" ? MESH_PRESETS : nextTarget === "kupo" ? KUPO_PRESETS : BLOCKFROST_PRESETS;
+      nextTarget === "mesh" ? MESH_PRESETS : nextTarget === "kupo" ? KUPO_PRESETS : nextTarget === "ogmios" ? OGMIOS_PRESETS : BLOCKFROST_PRESETS;
     setPath(nextPresets[0].path);
     setBody(nextPresets[0].body ?? "{}");
     setResult(null);
@@ -235,26 +271,20 @@ export default function ApiConsole() {
       setError(
         target === "mesh"
           ? "Choose one of the supported read-only Mesh endpoints."
-          : "Enter a relative API path beginning with /; absolute URLs are not allowed.",
+          : target === "ogmios"
+            ? "Ogmios JSON-RPC requests use the / endpoint."
+            : "Enter a relative API path beginning with /; replace {asset} with an asset id. Absolute URLs are not allowed.",
       );
       return;
     }
 
     let requestBody: string | undefined;
-    if (target === "mesh") {
+    if (target === "mesh" || target === "ogmios") {
       try {
-        const parsedBody: unknown = JSON.parse(body);
-        if (
-          parsedBody === null ||
-          typeof parsedBody !== "object" ||
-          Array.isArray(parsedBody)
-        ) {
-          throw new Error("Mesh requests must be JSON objects.");
-        }
-        requestBody = JSON.stringify(parsedBody);
+        requestBody = readPostBody(body, target);
       } catch {
         setResult(null);
-        setError("Mesh requests need a valid JSON object.");
+        setError(target === "mesh" ? "Mesh requests need a valid JSON object." : "Ogmios requests need a supported read-only JSON-RPC method and an id.");
         return;
       }
     }
@@ -280,7 +310,7 @@ export default function ApiConsole() {
       } else if (target === "kupo") {
         response = await kupoFetch(requestedPath, controller.signal);
       } else {
-        response = await fetch(`${DINGO_CONFIG.meshUrl}${requestedPath}`, {
+        response = await fetch(`${baseUrl}${requestedPath}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: requestBody,
@@ -295,9 +325,13 @@ export default function ApiConsole() {
         duration: Math.round(performance.now() - startedAt),
         ...responseBody,
       });
-      if (!response.ok) {
+      const rpcError = target === "ogmios" && responseBody.isJson &&
+        Boolean((JSON.parse(responseBody.body) as Record<string, unknown>).error);
+      if (rpcError) {
+        setError("Dingo Ogmios returned a JSON-RPC error.");
+      } else if (!response.ok) {
         setError(
-          `Dingo ${target === "mesh" ? "Mesh" : target === "kupo" ? "Kupo" : "Blockfrost-compatible"} API returned ${response.status}.`,
+          `Dingo ${target === "mesh" ? "Mesh" : target === "kupo" ? "Kupo" : target === "ogmios" ? "Ogmios" : "Blockfrost-compatible"} API returned ${response.status}.`,
         );
       }
     } catch (cause) {
@@ -356,6 +390,7 @@ export default function ApiConsole() {
               </option>
               <option value="mesh">Mesh / Rosetta · read-only POST</option>
               <option value="kupo">Kupo · read-only GET</option>
+              <option value="ogmios">Ogmios · read-only JSON-RPC</option>
             </select>
           </div>
 
@@ -383,26 +418,27 @@ export default function ApiConsole() {
               >
                 {loading
                   ? "Loading…"
-                  : target === "mesh"
+                  : target === "mesh" || target === "ogmios"
                     ? "Execute POST"
                     : "Execute GET"}
               </button>
             </div>
             <p id="api-endpoint-help" className="mt-2 text-xs text-slate-500">
               Requests go to {baseUrl}.
+              {target === "blockfrost" && path.startsWith("/api/v0/swaps/") && " This query scans the asset’s current outputs for Dingo’s recognized price datum before paging; use a specific asset id."}
             </p>
           </div>
 
-          {target === "mesh" && (
+          {(target === "mesh" || target === "ogmios") && (
             <div>
               <label
-                htmlFor="mesh-request"
+                htmlFor="api-request"
                 className="mb-2 block text-sm font-medium text-slate-300"
               >
                 JSON request
               </label>
               <textarea
-                id="mesh-request"
+                id="api-request"
                 value={body}
                 onChange={(event) => editRequest(() => setBody(event.target.value))}
                 rows={7}
@@ -418,7 +454,7 @@ export default function ApiConsole() {
             </span>
             <select
               aria-label="Endpoint presets"
-              value={presets.find((preset) => preset.path === path || (resolvedPreset?.label === preset.label && resolvedPreset.path === path))?.label ?? ""}
+              value={presets.find((preset) => (preset.path === path && (target !== "ogmios" || preset.body === body)) || (resolvedPreset?.label === preset.label && resolvedPreset.path === path))?.label ?? ""}
               onChange={(event) => {
                 const preset = presets.find(
                   (preset) => preset.label === event.target.value,
