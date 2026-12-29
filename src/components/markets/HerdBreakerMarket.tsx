@@ -15,6 +15,7 @@ export function HerdBreakerMarket() {
     queryFn: ({ signal }) => readHerdPool(signal),
     enabled: DINGO_NETWORK.id === "preprod",
     staleTime: 30000,
+    refetchInterval: 30000,
     retry: false,
   });
   const outputs = useMemo(() => {

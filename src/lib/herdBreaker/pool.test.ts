@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Core } from "@blaze-cardano/sdk";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HERD_POOL_ADDRESS, HERD_POOL_NFT, HERD_USDM, readHerdPool } from "./pool";
 
@@ -18,6 +19,20 @@ const output = {
     { unit: HERD_POOL_NFT, quantity: "1" },
   ],
 };
+
+function changedDatum(index: number, replacement: Core.PlutusData, nestedIndex?: number) {
+  const original = Core.PlutusData.fromCbor(Core.HexBlob(output.inline_datum)).asConstrPlutusData()!.getData();
+  const list = new Core.PlutusList();
+  for (let i = 0; i < original.getLength(); i++) {
+    if (i !== index) { list.add(original.get(i)); continue; }
+    if (nestedIndex === undefined) { list.add(replacement); continue; }
+    const nested = original.get(i).asConstrPlutusData()!.getData();
+    const next = new Core.PlutusList();
+    for (let j = 0; j < nested.getLength(); j++) next.add(j === nestedIndex ? replacement : nested.get(j));
+    list.add(Core.PlutusData.newConstrPlutusData(new Core.ConstrPlutusData(0n, next)));
+  }
+  return Core.PlutusData.newConstrPlutusData(new Core.ConstrPlutusData(0n, list)).toCbor();
+}
 
 beforeEach(() => {
   network.id = "preprod";
@@ -43,4 +58,21 @@ it("rejects a different network, missing NFT, or altered datum", async () => {
   await expect(readHerdPool()).rejects.toThrow("pool NFT");
   fetch.mockResolvedValueOnce({ network_magic: 1 }).mockResolvedValueOnce([{ ...output, inline_datum: "d87980" }]);
   await expect(readHerdPool()).rejects.toThrow("pool datum");
+});
+
+it.each([
+  ["ADA identity", 0, Core.PlutusData.newBytes(Core.fromHex("aa".repeat(28))), 0],
+  ["USDM identity", 1, Core.PlutusData.newBytes(Core.fromHex("55534458")), 1],
+  ["order contract", 2, Core.PlutusData.newBytes(Core.fromHex("bb".repeat(28))), undefined],
+  ["reference price type", 3, Core.PlutusData.newBytes(Core.fromHex("01")), undefined],
+] as const)("rejects an altered %s in a complete pool datum", async (_label, index, replacement, nestedIndex) => {
+  fetch.mockResolvedValueOnce({ network_magic: 1 })
+    .mockResolvedValueOnce([{ ...output, inline_datum: changedDatum(index, replacement, nestedIndex) }]);
+  await expect(readHerdPool()).rejects.toThrow("Herd Breaker pool datum");
+});
+
+it("accepts later integer values in a complete pool datum", async () => {
+  const later = { ...output, inline_datum: changedDatum(3, Core.PlutusData.newInteger(42n)) };
+  fetch.mockResolvedValueOnce({ network_magic: 1 }).mockResolvedValueOnce([later]);
+  await expect(readHerdPool()).resolves.toMatchObject({ output: later });
 });
