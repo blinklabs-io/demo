@@ -325,8 +325,10 @@ export default function ApiConsole() {
         duration: Math.round(performance.now() - startedAt),
         ...responseBody,
       });
-      const rpcError = target === "ogmios" && responseBody.isJson &&
-        Boolean((JSON.parse(responseBody.body) as Record<string, unknown>).error);
+      const parsedBody: unknown = target === "ogmios" && responseBody.isJson
+        ? JSON.parse(responseBody.body) : undefined;
+      const rpcError = typeof parsedBody === "object" && parsedBody !== null &&
+        Boolean((parsedBody as Record<string, unknown>).error);
       if (rpcError) {
         setError("Dingo Ogmios returned a JSON-RPC error.");
       } else if (!response.ok) {

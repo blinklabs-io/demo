@@ -431,7 +431,7 @@ function StudioWorkspace({ imported }: { imported: string }) {
                   Decoded, not ledger-validated. Witness count does not prove
                   signing is complete.{" "}
                   {transaction.tx.isValid()
-                    ? "Script-valid flag is true; evaluate scripts against Dingo to check execution."
+                    ? plutus ? "Script-valid flag is true; evaluate scripts against Dingo to check execution." : "Script-valid flag is true."
                     : "Script-valid flag is false: inspect collateral carefully."}
                 </p>
                 <div className="tx-form-actions">

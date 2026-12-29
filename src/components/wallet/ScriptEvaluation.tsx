@@ -5,7 +5,7 @@ import { DINGO_CONFIG } from "../../lib/dingo/config";
 import { hexToBytes } from "../../lib/dingo/utxorpc/bytes";
 
 type Entry = { msg: string };
-type Evaluation = { errors: Entry[]; traces: Entry[]; redeemers: number };
+type Evaluation = { errors: Entry[]; traces: Entry[]; redeemers: number; complete: boolean };
 
 export function ScriptEvaluation({ tx }: { tx: Core.Transaction }) {
   const [busy, setBusy] = useState(false);
@@ -20,10 +20,20 @@ export function ScriptEvaluation({ tx }: { tx: Core.Transaction }) {
       const client = new CardanoSubmitClient({ uri: DINGO_CONFIG.utxorpcUrl });
       const report = (await client.evalTx(hexToBytes(tx.toCbor()))).report?.chain;
       if (report?.case !== "cardano") throw new Error("Dingo returned no Cardano evaluation report.");
+      const originals = tx.witnessSet().redeemers()?.values() ?? [];
+      const results = report.value.redeemers;
+      const complete = results.length === originals.length && originals.every((redeemer) => {
+        const matches = results.filter((result) =>
+          result.purpose === redeemer.tag() + 1 && BigInt(result.index) === redeemer.index()
+        );
+        const units = matches[0]?.exUnits;
+        return matches.length === 1 && !!units && units.memory >= 0n && units.steps >= 0n;
+      });
       setEvaluation({
         errors: report.value.errors,
         traces: report.value.traces,
-        redeemers: report.value.redeemers.length,
+        redeemers: results.length,
+        complete,
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Script evaluation failed.");
@@ -40,7 +50,7 @@ export function ScriptEvaluation({ tx }: { tx: Core.Transaction }) {
     </div>
     {error && <p role="alert" className="tool-error">{error}</p>}
     {evaluation && <div role="status" className="mt-3 text-sm">
-      <p>{evaluation.errors.length ? `${evaluation.errors.length} evaluation error(s)` : `${evaluation.redeemers} redeemer(s) evaluated successfully`}</p>
+      <p>{evaluation.errors.length ? `${evaluation.errors.length} evaluation error(s)` : !evaluation.complete ? "Dingo did not evaluate every redeemer." : `${evaluation.redeemers} redeemer(s) evaluated successfully`}</p>
       {evaluation.errors.map((entry, index) => <p key={index} className="tool-error">{entry.msg}</p>)}
       <details open={evaluation.errors.length > 0} className="mt-3">
         <summary>Script traces ({evaluation.traces.length})</summary>

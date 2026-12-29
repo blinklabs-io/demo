@@ -23,6 +23,7 @@ it("evaluates the imported script transaction without submitting it", async () =
     await act(async () => host.querySelector<HTMLButtonElement>("button")!.click());
     expect(rpc.evalTx).toHaveBeenCalledOnce();
     expect(rpc.submitTx).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Dingo did not evaluate every redeemer.");
   } finally {
     await act(async () => root.unmount());
     host.remove();
