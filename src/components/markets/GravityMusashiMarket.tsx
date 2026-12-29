@@ -70,7 +70,7 @@ export function GravityMusashiMarket() {
           <MarketLoading error={composition.error} retry={() => void composition.refetch()} />
         ) : (
           <>
-            {outputs.length > 0 ? <UtxoConstellation outputs={outputs} inspectOnly /> : <p className="market-help">No current position outputs were found for this pool.</p>}
+            {outputs.length > 0 ? <UtxoConstellation outputs={outputs} inspectOnly /> : <p className="market-help">No position outputs on this page.</p>}
             <div className="market-terms">
               {[pool.assetA, pool.assetB].map((asset) => (
                 <div key={asset}>
