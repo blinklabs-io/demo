@@ -73,7 +73,7 @@ function BuildThisBody({ recipe }: { recipe: BuildRecipe }) {
       </p>
       <details>
         <summary>Run this UI with your own node</summary>
-        <p>Check out the demo source, then run these commands from its directory. Replace the listener URLs with your own, and enable Mesh on port 8080 for its API playground.</p>
+        <p>Check out the demo source, then run these commands from its directory. Replace the listener URLs with your own, and enable Mesh on port 8080 and Ogmios on port 1337 for its API playground.</p>
         <CodeBlock code={selfHostedDemoExample()} title="Terminal" copyLabel="self-hosted demo setup" />
       </details>
       <div className="developer-actions">

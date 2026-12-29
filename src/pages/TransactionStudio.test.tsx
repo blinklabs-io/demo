@@ -184,6 +184,20 @@ it.each(["file", "paste", "navigation"])("shows a successful %s import immediate
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });
 
+it.each([
+  ["84a3008001800200a0f5f6", false],
+  ["84a3008001800200a1058184040000820000f5f6", true],
+])("offers script evaluation guidance only with its control (%s)", async (cbor, plutus) => {
+  const tx = Core.Transaction.fromCbor(Core.TxCBOR(cbor));
+  const id = Core.TransactionId("36fdff68dfe3660f1ceea60f018a0fd7a83da13def229108794c397a879b0436");
+  vi.spyOn(tx, "getId").mockReturnValue(id);
+  vi.mocked(readTransaction).mockReturnValue({ cbor, tx, id, encoded: ["a3008001800200", "a0", "f5", "f6"], era: "ConwayEra", eraSource: "compatible", compatibleEras: ["ConwayEra", "BabbageEra"] });
+  await act(async () => router.navigate("/studio", { state: { transactionCbor: cbor } }));
+  expect(container.textContent).toContain("Script-valid flag is true");
+  expect(container.textContent?.includes("evaluate scripts against Dingo")).toBe(plutus);
+  expect([...container.querySelectorAll("button")].some((b) => b.textContent === "Evaluate scripts")).toBe(plutus);
+});
+
 it("keeps the caret immediately after a mid-input paste", async () => {
   const field = container.querySelector<HTMLTextAreaElement>("#transaction-cbor")!;
   await act(async () => {

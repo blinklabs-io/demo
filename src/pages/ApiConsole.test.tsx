@@ -87,6 +87,57 @@ it("sends only allowed Ogmios query methods to the selected node", async () => {
   }
 });
 
+it("rejects an Ogmios method that is not a string", async () => {
+  const fetchMock = vi.fn(async () => new Response('{"jsonrpc":"2.0","result":{},"id":"demo"}'));
+  vi.stubGlobal("fetch", fetchMock);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = host.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "ogmios";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      const body = host.querySelector<HTMLTextAreaElement>("#api-request")!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(body, '{"jsonrpc":"2.0","method":["queryNetwork/tip"],"id":"demo"}');
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("supported read-only JSON-RPC method");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("shows a JSON null Ogmios response without an error", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("null", { headers: { "Content-Type": "application/json" } })));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = host.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "ogmios";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(host.querySelector('[aria-live="polite"]')?.textContent).toContain("Status: 200");
+    expect(host.querySelector("code")?.textContent).toContain("null");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it.each([503, 200])("preserves HTTP %s when a Kupo response body is invalid", async status => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("", {
     status, headers: { "Content-Type": "application/json" },

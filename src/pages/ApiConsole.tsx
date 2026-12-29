@@ -169,7 +169,7 @@ function readPostBody(body: string, target: "mesh" | "ogmios"): string {
   }
   if (target === "ogmios") {
     const request = value as Record<string, unknown>;
-    if (request.jsonrpc !== "2.0" || !OGMIOS_METHODS.has(String(request.method)) ||
+    if (request.jsonrpc !== "2.0" || typeof request.method !== "string" || !OGMIOS_METHODS.has(request.method) ||
       (typeof request.id !== "string" && typeof request.id !== "number")) {
       throw new Error("Choose a supported read-only Ogmios method and provide a JSON-RPC id.");
     }
