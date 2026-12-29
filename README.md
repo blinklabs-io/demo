@@ -697,6 +697,21 @@ for inheritance and recovery planning with test assets.
 [Preprod Discover desktop](docs/screenshots/testnet-preprod-discover.png) ·
 [mobile](docs/screenshots/testnet-preprod-discover-mobile.png).
 
+Preprod Discover includes [Herd Breaker](https://github.com/Lakshmikanth-3/Herd-Breaker).
+Its native pool view at `/wallet/herd-breaker?network=preprod` validates the
+published pool NFT and datum, then displays current ADA and USDM holdings from
+Dingo. The values are contract output holdings, not a trade quote. Discover also
+links to the official [UVerify Preprod app](https://app.preprod.uverify.io/)
+and [Tessera Preprod app](https://tessera-preprod.matthieu-pizenberg.workers.dev/).
+Preview Discover links to the
+[Tessera Preview app](https://tessera-preview.matthieu-pizenberg.workers.dev/).
+[Herd Breaker desktop](docs/screenshots/herd-breaker-desktop.png) ·
+[mobile](docs/screenshots/herd-breaker-mobile.png) ·
+[Preprod apps desktop](docs/screenshots/testnet-preprod-apps-desktop.png) ·
+[mobile](docs/screenshots/testnet-preprod-apps-mobile.png) ·
+[Preview apps desktop](docs/screenshots/testnet-preview-apps-desktop.png) ·
+[mobile](docs/screenshots/testnet-preview-apps-mobile.png).
+
 Discovery and previews work without a wallet. Creation, signing and submission
 require a compatible connected wallet and separate review. Dingo supplies all
 chain reads, protocol parameters, transaction evaluation and submission; protocol

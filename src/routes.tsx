@@ -81,6 +81,7 @@ export const router = createBrowserRouter([
           { path: "wallet/muesli", element: <Pages.MuesliMarket /> },
           { path: "wallet/aquarium", element: <Pages.AquariumMarket /> },
           { path: "wallet/snek", element: <Pages.SnekMarket /> },
+          { path: "wallet/herd-breaker", element: <Pages.HerdBreakerMarket /> },
           { path: "wallet/markets", element: <Pages.Markets /> },
           { path: "wallet/markets/:tab", element: <Pages.Markets /> },
           { path: "wallet/delegate", element: <Pages.WalletDelegate /> },

@@ -23,6 +23,9 @@ Transaction review screenshots use synthetic Preview wallet data.
 
 ## Direct previews and testnets
 
+- [Preprod Herd Breaker pool](herd-breaker-desktop.png) and [mobile](herd-breaker-mobile.png), using the live pool output from Dingo
+- [Preprod app listings](testnet-preprod-apps-desktop.png) and [mobile](testnet-preprod-apps-mobile.png)
+- [Preview app listing](testnet-preview-apps-desktop.png) and [mobile](testnet-preview-apps-mobile.png)
 - [Musashi Gravity pool monitor](testnet-musashi-market.png) and [mobile](testnet-musashi-market-mobile.png), using live Musashi Dingo outputs
 - [Musashi Discover app listing](testnet-musashi-discover.png) and [mobile](testnet-musashi-discover-mobile.png)
 - [Preprod Discover app listing](testnet-preprod-discover.png) and [mobile](testnet-preprod-discover-mobile.png)
