@@ -256,6 +256,15 @@ export default function Experiences() {
         <header className="experience-section-heading"><h2 id="preprod-apps-title">Apps on Preprod</h2></header>
         <div className="experience-grid">
           <article className="experience-card"><h3>GenWealth</h3><p>Try its self-custodial inheritance and recovery planning app with a Preprod wallet.</p><a href="https://demo.genwealth.app/" target="_blank" rel="noopener noreferrer">Official GenWealth testnet app ↗</a></article>
+          <article className="experience-card"><h3>Herd Breaker</h3><p>Inspect its live ADA / USDM batch trading pool directly through Dingo.</p><Link to="/wallet/herd-breaker">Explore Herd Breaker pool</Link><p><a href="https://github.com/Lakshmikanth-3/Herd-Breaker" target="_blank" rel="noopener noreferrer">Herd Breaker source ↗</a></p></article>
+          <article className="experience-card"><h3>UVerify</h3><p>Issue and verify blockchain backed certificates with test assets.</p><a href="https://app.preprod.uverify.io/" target="_blank" rel="noopener noreferrer">Official UVerify Preprod app ↗</a></article>
+          <article className="experience-card"><h3>Tessera</h3><p>Create and participate in on-chain surveys with its Preprod app.</p><a href="https://tessera-preprod.matthieu-pizenberg.workers.dev/" target="_blank" rel="noopener noreferrer">Tessera Preprod app ↗</a></article>
+        </div>
+      </section>}
+      {DINGO_NETWORK.id === "preview" && <section className="experience-section" aria-labelledby="preview-apps-title">
+        <header className="experience-section-heading"><h2 id="preview-apps-title">Apps on Preview</h2></header>
+        <div className="experience-grid">
+          <article className="experience-card"><h3>Tessera</h3><p>Create and participate in on-chain surveys with its Preview app.</p><a href="https://tessera-preview.matthieu-pizenberg.workers.dev/" target="_blank" rel="noopener noreferrer">Tessera Preview app ↗</a></article>
         </div>
       </section>}
       {DINGO_NETWORK.id === "quantum-dingo" && <QuantumDingoShowcase />}
