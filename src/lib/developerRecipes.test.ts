@@ -72,6 +72,7 @@ it("configures the selected network's local demo endpoints", () => {
   expect(selfHostedDemoExample()).toContain("VITE_DINGO_MAINNET_BLOCKFROST_URL=http://127.0.0.1:3000");
   expect(selfHostedDemoExample()).toContain("VITE_DINGO_MAINNET_UTXORPC_URL=http://127.0.0.1:9090");
   expect(selfHostedDemoExample()).toContain("VITE_DINGO_MAINNET_MESH_URL=http://127.0.0.1:8080");
+  expect(selfHostedDemoExample()).toContain("VITE_DINGO_MAINNET_OGMIOS_URL=http://127.0.0.1:1337");
   expect(selfHostedDemoExample()).toContain("?network=mainnet");
 });
 
@@ -108,6 +109,7 @@ it.each([
     expect(setup).toContain(`VITE_DINGO_${prefix}BLOCKFROST_URL=http://127.0.0.1:3000`);
     expect(setup).toContain(`VITE_DINGO_${prefix}UTXORPC_URL=http://127.0.0.1:9090`);
     expect(setup).toContain(`VITE_DINGO_${prefix}MESH_URL=http://127.0.0.1:8080`);
+    expect(setup).toContain(`VITE_DINGO_${prefix}OGMIOS_URL=http://127.0.0.1:1337`);
     execFileSync("bash", ["-n", "-c", setup]);
     execFileSync("bash", ["-n", "-c", recipeExample("tracker", "cURL")]);
   } finally { Object.assign(DINGO_NETWORK, { id: previous }); }

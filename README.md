@@ -16,6 +16,7 @@ The demo defaults to hosted Dingo APIs for the selected network. Preview uses:
 | Mesh / Rosetta | `https://dingo.preview.blinklabs.cloud:8080` | Historical balances and read-only Rosetta queries |
 | UTxO RPC | `https://dingo.preview.blinklabs.cloud:9090` | Block headers, transaction building/submission, mempool and live tip |
 | Kupo | `https://dingo.preview.blinklabs.cloud:1442` | Indexed output matches, checkpoints, datums, scripts and metadata |
+| Ogmios JSON-RPC | `https://dingo.preview.blinklabs.cloud:1337` | Read-only network and ledger queries in the API playground |
 
 Kupo uses Dingo's API storage and indexing backend. Its health view reports the
 API version and most recent indexed checkpoint. A connected service alone does
@@ -36,17 +37,19 @@ VITE_DINGO_BLOCKFROST_URL=https://blockfrost.example \
 VITE_DINGO_MESH_URL=https://mesh.example \
 VITE_DINGO_UTXORPC_URL=https://utxorpc.example \
 VITE_DINGO_KUPO_URL=https://kupo.example:1442 \
+VITE_DINGO_OGMIOS_URL=https://ogmios.example:1337 \
 npm run dev
 ```
 
 For a local Dingo instance, enable API storage and the Blockfrost, Mesh,
-UTxO RPC, and Kupo API plugins, then override all four Preview URLs:
+UTxO RPC, Kupo, and Ogmios API plugins, then override all five Preview URLs:
 
 ```sh
 VITE_DINGO_BLOCKFROST_URL=http://127.0.0.1:3000 \
 VITE_DINGO_MESH_URL=http://127.0.0.1:8080 \
 VITE_DINGO_UTXORPC_URL=http://127.0.0.1:9090 \
 VITE_DINGO_KUPO_URL=http://127.0.0.1:1442 \
+VITE_DINGO_OGMIOS_URL=http://127.0.0.1:1337 \
 npm run dev
 ```
 
@@ -71,7 +74,7 @@ explicit.
 The existing `VITE_DINGO_*_URL` settings configure Preview. Other networks use
 `VITE_DINGO_<NETWORK>_<API>_URL`, where `<NETWORK>` is `MAINNET`, `PREPROD`,
 `MUSASHI`, `QUANTUM_DINGO`, `DIJKSTRA`, `PRIME_TESTNET`, or `PRIME_MAINNET`, and `<API>` is
-`BLOCKFROST`, `MESH`, `UTXORPC`, or `KUPO`. Each API must serve the selected
+`BLOCKFROST`, `MESH`, `UTXORPC`, `KUPO`, or `OGMIOS`. Each API must serve the selected
 network. SundaeSwap V3 uses separate verified Mainnet and Preview deployments;
 V4 additionally uses its verified Musashi deployment. Other creation and
 participation tools use the selected network.
@@ -80,7 +83,7 @@ additionally require the actual spending and collateral inputs to be unspent on
 the selected Dingo chain.
 
 Quantum Dingo is the post-quantum prototype testnet (magic 165). Its default
-Blockfrost, Mesh, UTxO RPC, and Kupo endpoints follow the same
+Blockfrost, Mesh, UTxO RPC, Kupo, and Ogmios endpoints follow the same
 `dingo.quantum-dingo.blinklabs.cloud` host and ports as the other hosted networks.
 The [faucet and wallet setup](https://quantum-dingo.uplc.dev/) provide test ADA
 and CIP-0206 wallet instructions. Its Discover view highlights the prototype's
@@ -139,6 +142,18 @@ An empty output preview is distinct from a failed request. Data is limited to
 what the selected node has indexed.
 
 [Desktop](docs/screenshots/kupo1440.png) · [Mobile](docs/screenshots/kupo390.png).
+
+## Newer Dingo API capabilities
+
+The playground offers read-only Ogmios JSON-RPC network and ledger-state
+queries on HTTPS port 1337. Its price-bearing outputs preset accepts an asset
+id in place of `{asset}`; Dingo scans that asset's current outputs for its
+recognized price datum before sorting and paging. Transaction studio can
+evaluate an imported script transaction with UTxO RPC and show script traces
+without submitting it.
+
+[Ogmios playground](docs/screenshots/ogmios-api-playground.png) ·
+[Script evaluation](docs/screenshots/transaction-script-evaluation.png).
 
 ## Explore without a wallet
 
@@ -618,6 +633,7 @@ network checks run again after signing; testnet addresses and funding are reject
 Every mainnet dapp and aggregator entry includes a link to its official site,
 including apps without a native Dingo integration. Native actions and official
 external links are both available from the mainnet app catalog.
+[Mainnet app cards](docs/screenshots/mainnet-wayup-optim.png).
 
 Mainnet Markets supports Minswap V2 pool discovery, swap orders, liquidity
 orders, wallet positions, and cancellation using its mainnet scripts and

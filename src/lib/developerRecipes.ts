@@ -5,6 +5,7 @@ export const OWN_DINGO_ENDPOINTS = {
   utxorpcUrl: "http://127.0.0.1:9090",
   meshUrl: "http://127.0.0.1:8080",
   kupoUrl: "http://127.0.0.1:1442",
+  ogmiosUrl: "http://127.0.0.1:1337",
 } as const;
 
 export const recipes = {
@@ -191,6 +192,7 @@ VITE_DINGO_${prefix}BLOCKFROST_URL=${OWN_DINGO_ENDPOINTS.blockfrostUrl} \\
 VITE_DINGO_${prefix}UTXORPC_URL=${OWN_DINGO_ENDPOINTS.utxorpcUrl} \\
 VITE_DINGO_${prefix}MESH_URL=${OWN_DINGO_ENDPOINTS.meshUrl} \\
 VITE_DINGO_${prefix}KUPO_URL=${OWN_DINGO_ENDPOINTS.kupoUrl} \\
+VITE_DINGO_${prefix}OGMIOS_URL=${OWN_DINGO_ENDPOINTS.ogmiosUrl} \\
 npm run dev
 # Open the local app with ?network=${DINGO_NETWORK.id}`;
 }

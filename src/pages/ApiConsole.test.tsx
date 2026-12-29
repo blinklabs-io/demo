@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import ApiConsole from "./ApiConsole";
+import { DINGO_CONFIG } from "../lib/dingo/config";
 
 const request = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock("../lib/dingo/blockfrost", () => ({
@@ -52,6 +53,89 @@ it("executes bounded read-only Kupo requests and rejects absolute URLs",async()=
   await act(async()=>root.render(<ApiConsole/>));await act(async()=>{const select=host.querySelector<HTMLSelectElement>("#api-target")!;select.value="kupo";select.dispatchEvent(new Event("change",{bubbles:true}));});await act(async()=>host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));expect(fetch).toHaveBeenCalledWith(expect.stringContaining(":1442/health"),expect.objectContaining({method:"GET"}));expect(host.textContent).toContain('"connection_status": "connected"');
   await act(async()=>{const input=host.querySelector<HTMLInputElement>("#api-endpoint")!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"https://evil.example/health");input.dispatchEvent(new Event("input",{bubbles:true}));});await act(async()=>host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));expect(fetch).toHaveBeenCalledTimes(1);
  }finally{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
+
+it("sends only allowed Ogmios query methods to the selected node", async () => {
+  const fetchMock = vi.fn(async () => new Response('{"jsonrpc":"2.0","result":{},"id":"demo"}'));
+  vi.stubGlobal("fetch", fetchMock);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = host.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "ogmios";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${DINGO_CONFIG.ogmiosUrl}/`,
+      expect.objectContaining({ method: "POST", body: expect.stringContaining("queryNetwork/tip") }),
+    );
+    await act(async () => {
+      const body = host.querySelector<HTMLTextAreaElement>("#api-request")!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(body, '{"jsonrpc":"2.0","method":"submitTransaction","id":"demo"}');
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("rejects an Ogmios method that is not a string", async () => {
+  const fetchMock = vi.fn(async () => new Response('{"jsonrpc":"2.0","result":{},"id":"demo"}'));
+  vi.stubGlobal("fetch", fetchMock);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = host.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "ogmios";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      const body = host.querySelector<HTMLTextAreaElement>("#api-request")!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(body, '{"jsonrpc":"2.0","method":["queryNetwork/tip"],"id":"demo"}');
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("supported read-only JSON-RPC method");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("shows a JSON null Ogmios response without an error", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("null", { headers: { "Content-Type": "application/json" } })));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<ApiConsole />));
+    await act(async () => {
+      const target = host.querySelector<HTMLSelectElement>("#api-target")!;
+      target.value = "ogmios";
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(host.querySelector('[aria-live="polite"]')?.textContent).toContain("Status: 200");
+    expect(host.querySelector("code")?.textContent).toContain("null");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
 });
 
 it.each([503, 200])("preserves HTTP %s when a Kupo response body is invalid", async status => {
