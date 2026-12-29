@@ -10,6 +10,9 @@ beforeEach(() => { network.id = "preprod"; });
 vi.mock("../components/markets/GravityMarket", () => ({
   GravityMarket: () => <p>Gravity monitor</p>,
 }));
+vi.mock("../components/markets/GravityMusashiMarket", () => ({
+  GravityMusashiMarket: () => <p>Musashi Gravity monitor</p>,
+}));
 vi.mock("../components/markets/KernelMarket", () => ({
   KernelMarket: ({ family }: { family: string }) => {
     const [seed] = useState(family);
@@ -39,6 +42,21 @@ vi.mock("../components/markets/MinswapMarket", () => ({
     );
   },
 }));
+it("routes Musashi liquidity to the Musashi Gravity monitor", async () => {
+  network.id = "musashi";
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const router = createMemoryRouter(
+    [{ path: "/wallet/markets/:tab", element: <Markets /> }],
+    { initialEntries: ["/wallet/markets/liquidity?network=musashi"] },
+  );
+  try {
+    await act(async () => root.render(<RouterProvider router={router} />));
+    expect(host.textContent).toContain("Musashi Gravity monitor");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 it("keeps accepted Minswap tracking through switching to Gravity and back", async () => {
   (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }

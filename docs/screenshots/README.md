@@ -23,6 +23,9 @@ Transaction review screenshots use synthetic Preview wallet data.
 
 ## Direct previews and testnets
 
+- [Musashi Gravity pool monitor](testnet-musashi-market.png) and [mobile](testnet-musashi-market-mobile.png), using live Musashi Dingo outputs
+- [Musashi Discover app listing](testnet-musashi-discover.png) and [mobile](testnet-musashi-discover-mobile.png)
+- [Preprod Discover app listing](testnet-preprod-discover.png) and [mobile](testnet-preprod-discover-mobile.png)
 - [Paste-to-inspect transaction studio](studio-frictionless1500.jpg) and [mobile](studio-frictionless390.jpg)
 - [Preprod explorer and network selection](network-preprod1500.jpg) and [mobile](network-preprod390.jpg)
 - [Automatic transaction mosaic](automatic-mosaic1500.jpg) and [mobile](automatic-mosaic390.jpg)
