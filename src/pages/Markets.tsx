@@ -1,6 +1,7 @@
 import { MarketConfirmation } from "../components/markets/MarketTransaction";
 import { useState } from "react";
 import { GravityMarket } from "../components/markets/GravityMarket";
+import { GravityMusashiMarket } from "../components/markets/GravityMusashiMarket";
 import { useParams } from "react-router";
 import { DINGO_NETWORK } from "../lib/dingo/config";
 import { Link } from "../components/NetworkLink";
@@ -25,6 +26,8 @@ export default function Markets() {
     ) : tab === "marketplace" ? (
       <KernelMarket key={tab} family="marketplace" />
     ) : <MainnetApps />;
+  if (DINGO_NETWORK.id === "musashi" && tab === "liquidity")
+    return <GravityMusashiMarket />;
   if (DINGO_NETWORK.id !== "preprod")
     return (
       <section className="market-hero">

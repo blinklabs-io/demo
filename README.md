@@ -692,6 +692,11 @@ Markets brings existing Preprod contracts into the same Dingo-backed application
   locates oracle records describing token-holding contracts. Loaded holdings are
   distinct from available liquidity and swap quotes.
 
+Preprod Discover also links to the official [GenWealth testnet app](https://demo.genwealth.app/)
+for inheritance and recovery planning with test assets.
+[Preprod Discover desktop](docs/screenshots/testnet-preprod-discover.png) ·
+[mobile](docs/screenshots/testnet-preprod-discover-mobile.png).
+
 Discovery and previews work without a wallet. Creation, signing and submission
 require a compatible connected wallet and separate review. Dingo supplies all
 chain reads, protocol parameters, transaction evaluation and submission; protocol
@@ -878,6 +883,16 @@ Examples make read-only requests; transaction construction and signing remain
 explicit in the linked implementation.
 
 ## Musashi and Leios
+
+Musashi Discover links to a Gravity DEX pool monitor for the five pool contracts
+used in its 160-swap [Musashi block](https://demo.blinklabs.io/explorer/block/14665?network=musashi).
+The monitor reads current contract outputs through Musashi Dingo and shows loaded
+holdings, not swap quotes or available liquidity. The public
+[Gravity site](https://gravitydex.app/) is linked separately.
+[Musashi Discover desktop](docs/screenshots/testnet-musashi-discover.png) ·
+[mobile](docs/screenshots/testnet-musashi-discover-mobile.png) ·
+[Gravity monitor desktop](docs/screenshots/testnet-musashi-market.png) ·
+[mobile](docs/screenshots/testnet-musashi-market-mobile.png).
 
 Choose **Musashi** in the network selector, or open
 `/explorer/leios?network=musashi`. Musashi uses network magic `164` and independent

@@ -246,6 +246,18 @@ export default function Experiences() {
         </div>
       </section>
       {DINGO_NETWORK.id === "mainnet" && <MainnetApps />}
+      {DINGO_NETWORK.id === "musashi" && <section className="experience-section" aria-labelledby="musashi-apps-title">
+        <header className="experience-section-heading"><h2 id="musashi-apps-title">Apps on Musashi</h2></header>
+        <div className="experience-grid">
+          <article className="experience-card"><h3>Gravity DEX</h3><p>Inspect the five Gravity pool contracts exercised in a 160-swap Musashi block, directly through Dingo.</p><Link to="/wallet/markets/liquidity">Explore Gravity pools</Link><p><a href="https://gravitydex.app/" target="_blank" rel="noopener noreferrer">Official Gravity site ↗</a></p></article>
+        </div>
+      </section>}
+      {DINGO_NETWORK.id === "preprod" && <section className="experience-section" aria-labelledby="preprod-apps-title">
+        <header className="experience-section-heading"><h2 id="preprod-apps-title">Apps on Preprod</h2></header>
+        <div className="experience-grid">
+          <article className="experience-card"><h3>GenWealth</h3><p>Try its self-custodial inheritance and recovery planning app with a Preprod wallet.</p><a href="https://demo.genwealth.app/" target="_blank" rel="noopener noreferrer">Official GenWealth testnet app ↗</a></article>
+        </div>
+      </section>}
       {DINGO_NETWORK.id === "quantum-dingo" && <QuantumDingoShowcase />}
       <ChainSnapshot />
       {DINGO_NETWORK.id === "musashi" && <LeiosPulse embedded />}
