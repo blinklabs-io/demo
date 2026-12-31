@@ -26,6 +26,15 @@ export default defineConfig({
   define: {
     global: "globalThis",
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: "webgl", test: /node_modules\/three\// }],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@emurgo/cardano-message-signing-browser": messageSigningShim,
