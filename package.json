@@ -19,7 +19,7 @@
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@sundaeswap/asset": "1.0.11",
-    "@sundaeswap/core": "3.4.0",
+    "@sundaeswap/core": "3.8.0",
     "@tanstack/react-query": "^5.108.7",
     "@utxorpc/sdk": "0.9.0",
     "blakejs": "^1.2.1",
